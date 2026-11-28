@@ -1,0 +1,22 @@
+
+{
+  "id": "./",
+  "name": "Retalhos — O mundo feito de memórias",
+  "short_name": "Retalhos",
+  "description": "Guarda as tuas memórias nos lugares onde aconteceram.",
+  "lang": "pt-PT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F7EF",
+  "theme_color": "#DCE8D9",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
