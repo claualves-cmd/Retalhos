@@ -152,18 +152,29 @@ header {
   border:0;
 }
 
-/* SELOS FOTOGRÁFICOS — FORMATO 4:3 */
+
+/* SELOS FOTOGRÁFICOS — 4:3 VERTICAL */
 .photo-marker {
-  width:40px;
-  height:30px;
+  width:24px;
+  height:32px;
   overflow:hidden;
   border:1px solid var(--stamp-color,var(--terra));
   border-radius:1px;
   padding:0;
   background:transparent;
-  box-shadow:0 1px 5px #15271d55;
-  transform:rotate(-1deg);
+  box-shadow:0 1px 3px #15271d40;
+  transform:none;
 }
+
+.photo-marker img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+  margin:0;
+  padding:0;
+}
+
 
 .photo-marker img {
   width:100%;
