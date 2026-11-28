@@ -152,7 +152,6 @@ header {
   border:0;
 }
 
-
 /* SELOS FOTOGRÁFICOS */
 .retalhos-photo-icon {
   background:transparent !important;
@@ -170,47 +169,23 @@ header {
   border-radius:1px;
   padding:0;
   margin:0;
-  background:transparent;
+  background:#FFFFFF;
+  isolation:isolate;
   box-shadow:0 1px 4px #15271d55;
 }
 
 .photo-marker img {
+  position:absolute;
+  inset:1px;
   display:block;
-  width:100%;
-  height:100%;
+  width:calc(100% - 2px);
+  height:calc(100% - 2px);
   object-fit:cover;
   object-position:center;
   margin:0;
   padding:0;
   border:0;
   max-width:none;
-}
-
-
-.photo-marker {
-  position:relative;
-  display:flex;
-  width:24px;
-  height:32px;
-  box-sizing:border-box;
-  overflow:hidden;
-  border:1px solid #FFFFFF;
-  border-radius:1px;
-  padding:0;
-  margin:0;
-  background:transparent;
-  box-shadow:0 1px 4px #15271d55;
-}
-
-.photo-marker img {
-  display:block;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center;
-  margin:0;
-  padding:0;
-  border:0;
 }
 
 /* ESTADO INICIAL */
@@ -975,17 +950,11 @@ input[type=text],input[type=date] {
   }
 
   function initMap() {
-    map = L.map('map',{
-      zoomControl:false,
-      preferCanvas:true
-    }).setView([39.55,-8.0],6);
+    map = L.map('map',{zoomControl:false,preferCanvas:true}).setView([39.55,-8.0],6);
 
     L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      {
-        maxZoom:19,
-        attribution:'Tiles © Esri'
-      }
+      {maxZoom:19,attribution:'Tiles © Esri'}
     ).addTo(map);
 
     map.on('click',event => {
@@ -1056,7 +1025,6 @@ input[type=text],input[type=date] {
     toast('Toca no mapa no local pretendido.');
   };
 
-  // Pesquisa de locais com Photon e alternativa Nominatim.
   let activeSearchController = null;
 
   $('place').addEventListener('input',() => {
@@ -1064,7 +1032,6 @@ input[type=text],input[type=date] {
 
     selectedPlaceId = null;
     clearTimeout(searchTimer);
-
     if (activeSearchController) {
       activeSearchController.abort();
       activeSearchController = null;
@@ -1099,29 +1066,21 @@ input[type=text],input[type=date] {
             'https://photon.komoot.io/api/?lang=pt&limit=7&q=' +
             encodeURIComponent(searchedText);
 
-          const response = await fetch(photonUrl,{
-            signal:controller.signal
-          });
+          const response = await fetch(photonUrl,{signal:controller.signal});
 
           if (response.ok) {
             const data = await response.json();
 
             results = (data.features || []).map(feature => {
               const props = feature.properties || {};
-              const coordinates = feature.geometry &&
-                feature.geometry.coordinates;
+              const coordinates = feature.geometry && feature.geometry.coordinates;
 
               if (!coordinates || coordinates.length < 2) return null;
 
               return {
                 name:props.name || props.locality || props.city ||
                   props.county || searchedText,
-                context:[
-                  props.city,
-                  props.county,
-                  props.state,
-                  props.country
-                ].filter(Boolean),
+                context:[props.city,props.county,props.state,props.country].filter(Boolean),
                 lat:Number(coordinates[1]),
                 lng:Number(coordinates[0]),
                 placeId:props.osm_id
@@ -1147,7 +1106,6 @@ input[type=text],input[type=date] {
 
           if (response.ok) {
             const data = await response.json();
-
             results = data.map(item => {
               const address = item.address || {};
               const name = address.village ||
