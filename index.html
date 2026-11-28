@@ -153,24 +153,35 @@ header {
   border:0;
 }
 
-/* SELOS FOTOGRÁFICOS — 4:3 VERTICAL */
+/* SELOS FOTOGRÁFICOS */
+.retalhos-photo-icon {
+  background:transparent !important;
+  border:0 !important;
+}
+
 .photo-marker {
-  width:24px;
-  height:32px;
+  box-sizing:border-box;
+  width:30px;
+  height:40px;
   overflow:hidden;
-  border:1px solid #FFFFFF;
+  border:3px solid #FFFFFF;
   border-radius:1px;
   padding:0;
+  margin:0;
   background:transparent;
-  box-shadow:0 1px 3px #15271d40;
+  box-shadow:0 1px 4px #15271d55;
 }
+
 .photo-marker img {
+  display:block;
+  box-sizing:border-box;
   width:100%;
   height:100%;
   object-fit:cover;
-  display:block;
+  object-position:center;
   margin:0;
   padding:0;
+  border:0;
 }
 
 /* ESTADO INICIAL */
@@ -628,7 +639,6 @@ input[type=text],input[type=date] {
   let markerUrls = [];
   let searchTimer = null;
 
-  // Mantemos a base de dados e as fotografias existentes.
   const DB_NAME = 'retalhos-memorias-v1';
   const STORE = 'memories';
 
@@ -729,12 +739,37 @@ input[type=text],input[type=date] {
     );
   }
 
+  // Aceita coordenadas numéricas ou guardadas como texto.
+  function memoryPosition(memory) {
+    const lat = Number(
+      memory.lat ??
+      memory.latitude ??
+      memory.coordinates?.lat ??
+      memory.location?.lat
+    );
+
+    const lng = Number(
+      memory.lng ??
+      memory.longitude ??
+      memory.coordinates?.lng ??
+      memory.coordinates?.lon ??
+      memory.location?.lng ??
+      memory.location?.lon
+    );
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+        lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return null;
+    }
+
+    return {lat,lng};
+  }
+
   function groupedPlaces() {
     const groups = new Map();
 
     memories.forEach(memory => {
-      if (!Number.isFinite(memory.lat) ||
-          !Number.isFinite(memory.lng)) return;
+      if (!memoryPosition(memory)) return;
 
       const key = groupKey(memory);
 
@@ -754,36 +789,38 @@ input[type=text],input[type=date] {
     });
   }
 
-  function stampColor(key) {
-    const colors = [
-      '#C96D54',
-      '#B8795D',
-      '#A96B50',
-      '#BD8067'
-    ];
-
-    let hash = 0;
-
-    for (let i=0;i<key.length;i++) {
-      hash = ((hash << 5) - hash) + key.charCodeAt(i);
-      hash |= 0;
-    }
-
-    return colors[Math.abs(hash) % colors.length];
+  function photoBlobOf(memory) {
+    return memory.blob ||
+      memory.photoBlob ||
+      memory.imageBlob ||
+      memory.photo ||
+      memory.image ||
+      null;
   }
 
   function photoIcon(memory,key) {
-    const url = URL.createObjectURL(memory.blob);
+    const photoBlob = photoBlobOf(memory);
+
+    if (!(photoBlob instanceof Blob)) {
+      console.warn('Memória sem ficheiro de imagem reconhecido:',memory);
+
+      return L.divIcon({
+        className:'retalhos-photo-icon',
+        iconSize:[30,40],
+        iconAnchor:[15,20],
+        html:'<div class="photo-marker"></div>'
+      });
+    }
+
+    const url = URL.createObjectURL(photoBlob);
     markerUrls.push(url);
 
-    const color = stampColor(key);
-
     return L.divIcon({
-      className:'',
-      iconSize:[24,32],
-      iconAnchor:[12,16],
+      className:'retalhos-photo-icon',
+      iconSize:[30,40],
+      iconAnchor:[15,20],
       html:
-        '<div class="photo-marker" style="--stamp-color:' + color + '">' +
+        '<div class="photo-marker">' +
         '<img src="' + url + '" alt="">' +
         '</div>'
     });
@@ -801,11 +838,16 @@ input[type=text],input[type=date] {
     markerUrls.forEach(url => URL.revokeObjectURL(url));
     markerUrls = [];
 
-    groupedPlaces().forEach(group => {
+    const places = groupedPlaces();
+
+    places.forEach(group => {
       const memory = group.latest;
+      const position = memoryPosition(memory);
+
+      if (!position) return;
 
       const marker = L.marker(
-        [memory.lat,memory.lng],
+        [position.lat,position.lng],
         {
           icon:photoIcon(memory,group.key),
           title:group.place,
@@ -822,7 +864,15 @@ input[type=text],input[type=date] {
       : ' · Ainda sem memórias';
 
     $('empty-state').style.display =
-      memories.length ? 'none' : 'block';
+      places.length ? 'none' : 'block';
+
+    console.log(
+      'Retalhos carregados:',
+      places.length,
+      'locais;',
+      memories.length,
+      'fotografias.'
+    );
   }
 
   function formatDate(timestamp) {
@@ -873,8 +923,10 @@ input[type=text],input[type=date] {
         '[data-photo="' + memory.id + '"]'
       );
 
-      if (image) {
-        const url = URL.createObjectURL(memory.blob);
+      const blob = photoBlobOf(memory);
+
+      if (image && blob instanceof Blob) {
+        const url = URL.createObjectURL(blob);
         galleryUrls.push(url);
         image.src = url;
       }
@@ -975,71 +1027,164 @@ input[type=text],input[type=date] {
     toast('Toca no mapa no local pretendido.');
   };
 
-  // Pesquisa de locais através de dados OpenStreetMap.
+  // Pesquisa de locais com Photon e alternativa Nominatim.
+  let activeSearchController = null;
+
   $('place').addEventListener('input',() => {
     const query = $('place').value.trim();
 
     selectedPlaceId = null;
     clearTimeout(searchTimer);
 
+    if (activeSearchController) {
+      activeSearchController.abort();
+      activeSearchController = null;
+    }
+
+    const box = $('placeSuggestions');
+
     if (query.length < 3) {
-      $('placeSuggestions').style.display = 'none';
+      box.style.display = 'none';
+      box.innerHTML = '';
       return;
     }
 
     searchTimer = setTimeout(async () => {
+      const searchedText = query;
+      const controller = new AbortController();
+      activeSearchController = controller;
+
+      box.innerHTML = '';
+      const loading = document.createElement('button');
+      loading.type = 'button';
+      loading.disabled = true;
+      loading.textContent = 'A procurar locais…';
+      box.appendChild(loading);
+      box.style.display = 'block';
+
       try {
-        const url = 'https://photon.komoot.io/api/?lang=pt&limit=7&q=' +
-          encodeURIComponent(query);
+        let results = [];
 
-        const response = await fetch(url);
+        try {
+          const photonUrl =
+            'https://photon.komoot.io/api/?lang=pt&limit=7&q=' +
+            encodeURIComponent(searchedText);
 
-        if (!response.ok) {
-          throw new Error('Pesquisa indisponível');
+          const response = await fetch(photonUrl,{
+            signal:controller.signal
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+
+            results = (data.features || []).map(feature => {
+              const props = feature.properties || {};
+              const coordinates = feature.geometry &&
+                feature.geometry.coordinates;
+
+              if (!coordinates || coordinates.length < 2) return null;
+
+              return {
+                name:props.name || props.locality || props.city ||
+                  props.county || searchedText,
+                context:[
+                  props.city,
+                  props.county,
+                  props.state,
+                  props.country
+                ].filter(Boolean),
+                lat:Number(coordinates[1]),
+                lng:Number(coordinates[0]),
+                placeId:props.osm_id
+                  ? String(props.osm_type || 'place') + '-' + String(props.osm_id)
+                  : null
+              };
+            }).filter(Boolean);
+          }
+        } catch (error) {
+          if (error.name === 'AbortError') return;
         }
 
-        const data = await response.json();
-        const results = data.features || [];
-        const box = $('placeSuggestions');
+        if (!results.length) {
+          const nominatimUrl =
+            'https://nominatim.openstreetmap.org/search?format=jsonv2' +
+            '&addressdetails=1&limit=7&accept-language=pt-PT&q=' +
+            encodeURIComponent(searchedText);
+
+          const response = await fetch(nominatimUrl,{
+            signal:controller.signal,
+            headers:{'Accept':'application/json'}
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+
+            results = data.map(item => {
+              const address = item.address || {};
+              const name = address.village ||
+                address.town ||
+                address.city ||
+                address.hamlet ||
+                address.suburb ||
+                address.neighbourhood ||
+                item.name ||
+                searchedText;
+
+              return {
+                name,
+                context:[
+                  address.city || address.town || address.municipality,
+                  address.county || address.state_district,
+                  address.state,
+                  address.country
+                ].filter(Boolean),
+                lat:Number(item.lat),
+                lng:Number(item.lon),
+                placeId:item.osm_id
+                  ? String(item.osm_type || 'place') + '-' + String(item.osm_id)
+                  : null
+              };
+            }).filter(item =>
+              Number.isFinite(item.lat) && Number.isFinite(item.lng)
+            );
+          }
+        }
+
+        if ($('place').value.trim() !== searchedText) return;
 
         box.innerHTML = '';
 
+        if (!results.length) {
+          const none = document.createElement('button');
+          none.type = 'button';
+          none.disabled = true;
+          none.textContent = 'Não encontrámos esse local. Experimenta escrever mais ou menos palavras.';
+          box.appendChild(none);
+          box.style.display = 'block';
+          return;
+        }
+
         results.forEach(result => {
-          const props = result.properties || {};
-
-          const name = props.name ||
-            props.locality ||
-            props.district ||
-            props.city ||
-            query;
-
-          const context = [
-            props.city,
-            props.county,
-            props.state,
-            props.country
-          ].filter(Boolean).filter((value,index,array) =>
-            array.indexOf(value) === index && value !== name
-          ).slice(0,2).join(', ');
+          const context = [...new Set(result.context)]
+            .filter(value => value && value !== result.name)
+            .slice(0,2)
+            .join(', ');
 
           const button = document.createElement('button');
           button.type = 'button';
           button.textContent = context
-            ? name + ' · ' + context
-            : name;
+            ? result.name + ' · ' + context
+            : result.name;
 
           button.onclick = () => {
-            $('place').value = name;
+            $('place').value = result.name;
 
             selectedLatLng = {
-              lat:Number(result.geometry.coordinates[1]),
-              lng:Number(result.geometry.coordinates[0])
+              lat:result.lat,
+              lng:result.lng
             };
 
-            selectedPlaceId = props.osm_id
-              ? String(props.osm_type || 'place') + '-' + String(props.osm_id)
-              : null;
-
+            selectedPlaceId = result.placeId;
             box.style.display = 'none';
 
             $('locationNote').textContent =
@@ -1054,13 +1199,20 @@ input[type=text],input[type=date] {
           box.appendChild(button);
         });
 
-        box.style.display = results.length ? 'block' : 'none';
+        box.style.display = 'block';
 
       } catch (error) {
-        $('placeSuggestions').style.display = 'none';
-        toast('Não foi possível pesquisar locais neste momento.');
+        if (error.name === 'AbortError') return;
+
+        box.innerHTML = '';
+        const failed = document.createElement('button');
+        failed.type = 'button';
+        failed.disabled = true;
+        failed.textContent = 'Pesquisa temporariamente indisponível. Tenta novamente ou escolhe no mapa.';
+        box.appendChild(failed);
+        box.style.display = 'block';
       }
-    },500);
+    },850);
   });
 
   function exifDateToTimestamp(value) {
@@ -1168,7 +1320,6 @@ input[type=text],input[type=date] {
       let position = null;
       const placeId = selectedPlaceId;
 
-      // GPS próprio da fotografia tem prioridade.
       try {
         const gps = await exifr.gps(file);
 
@@ -1182,7 +1333,6 @@ input[type=text],input[type=date] {
         }
       } catch (error) {}
 
-      // Sem GPS, usamos o local escolhido.
       if (!position && selectedLatLng) {
         position = selectedLatLng;
       }
@@ -1192,7 +1342,6 @@ input[type=text],input[type=date] {
         return;
       }
 
-      // Cada fotografia conserva a sua própria data EXIF.
       const metadata = await getPhotoMetadata(file);
 
       const exifTimestamp = exifDateToTimestamp(
@@ -1307,8 +1456,10 @@ input[type=text],input[type=date] {
         const image = [...$('panelContent').querySelectorAll('[data-place-photo]')]
           .find(el => el.dataset.placePhoto === group.key);
 
-        if (image) {
-          const url = URL.createObjectURL(group.latest.blob);
+        const blob = photoBlobOf(group.latest);
+
+        if (image && blob instanceof Blob) {
+          const url = URL.createObjectURL(blob);
           galleryUrls.push(url);
           image.src = url;
         }
