@@ -153,6 +153,7 @@ header {
   border:0;
 }
 
+
 /* SELOS FOTOGRÁFICOS */
 .retalhos-photo-icon {
   background:transparent !important;
@@ -160,11 +161,12 @@ header {
 }
 
 .photo-marker {
+  position:relative;
   box-sizing:border-box;
   width:30px;
   height:40px;
   overflow:hidden;
-  border:3px solid #FFFFFF;
+  border:2px solid #FFFFFF;
   border-radius:1px;
   padding:0;
   margin:0;
@@ -173,8 +175,9 @@ header {
 }
 
 .photo-marker img {
+  position:absolute;
+  inset:0;
   display:block;
-  box-sizing:border-box;
   width:100%;
   height:100%;
   object-fit:cover;
