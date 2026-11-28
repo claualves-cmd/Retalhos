@@ -3,8 +3,11 @@
 <html lang="pt-PT">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retalhos — Proposta visual</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#DCE8D9">
+<meta name="description" content="Retalhos — O mundo feito de memórias">
+<title>Retalhos — O mundo feito de memórias</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
 :root {
@@ -13,51 +16,59 @@
   --green: #284A39;
   --terra: #C96D54;
   --muted: #829084;
+  --line: #C8D8C8;
+  --white: #FFFFFF;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 
-body {
+html, body {
   margin: 0;
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 25px 12px;
-  background: #e9eee6;
-  font-family: Arial, sans-serif;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sage);
   color: var(--green);
+  font-family: Arial, sans-serif;
 }
 
-.phone {
-  width: 100%;
-  max-width: 410px;
-  height: min(850px, 94vh);
-  min-height: 650px;
-  background: var(--cream);
-  border-radius: 34px;
-  overflow: hidden;
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+#app {
+  height: 100dvh;
+  max-width: 760px;
+  margin: auto;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 25px 70px #263e2b25;
-  border: 7px solid white;
+  position: relative;
+  overflow: hidden;
+  background: var(--cream);
 }
 
 /* CABEÇALHO */
 
 header {
-  background: var(--sage);
-  padding: 22px 23px 17px;
+  height: 76px;
+  flex-shrink: 0;
+  padding: 12px 22px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  background: var(--sage);
+  border-bottom: 1px solid #c8d8c8;
+  z-index: 500;
 }
 
 .brand {
   font-family: Georgia, serif;
   font-size: 32px;
-  letter-spacing: -1.5px;
+  letter-spacing: -1.4px;
   font-weight: normal;
+  line-height: 1;
 }
 
 .subtitle {
@@ -65,235 +76,210 @@ header {
   font-size: 11px;
   letter-spacing: .5px;
   color: #647968;
-  margin-top: 3px;
+  margin-top: 5px;
 }
 
-.profile {
-  width: 39px;
-  height: 39px;
+.profile-button {
+  width: 41px;
+  height: 41px;
   border-radius: 50%;
   border: 1px solid #aebfae;
-  display: grid;
-  place-items: center;
+  background: #edf3e9;
+  color: var(--green);
   font-family: Georgia, serif;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 /* MAPA */
 
-.map {
+#map-wrap {
   flex: 1;
   min-height: 0;
   position: relative;
-  overflow: hidden;
-  background:
-    linear-gradient(135deg, #53665b, #82917c 45%, #475e51);
+  background: #d7e1d3;
 }
 
-/* Textura visual do mapa */
-
-.map::before {
-  content: "";
-  position: absolute;
-  inset: -10%;
-  background:
-    radial-gradient(ellipse at 30% 25%, #a4a98b 0 8%, transparent 28%),
-    radial-gradient(ellipse at 70% 60%, #293f35 0 13%, transparent 35%),
-    radial-gradient(ellipse at 40% 80%, #a1a486 0 12%, transparent 32%),
-    repeating-linear-gradient(35deg, transparent 0 20px, #ffffff08 21px 22px);
-  opacity: .9;
-  transform: rotate(-8deg) scale(1.2);
-}
-
-.ocean {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #344f55aa, transparent 43%);
-}
-
-.terrain {
-  position: absolute;
-  width: 75%;
-  height: 115%;
-  left: 18%;
-  top: -8%;
-  background:
-    radial-gradient(ellipse at 35% 20%, #9a9d79, transparent 28%),
-    radial-gradient(ellipse at 75% 55%, #3c5745, transparent 30%),
-    radial-gradient(ellipse at 35% 75%, #b1a77e, transparent 24%),
-    #667b60;
-  clip-path: polygon(20% 0, 100% 0, 93% 25%, 100% 45%, 82% 65%, 88% 100%, 10% 100%, 17% 75%, 0 55%, 13% 30%);
-  opacity: .95;
-}
-
-.road {
-  position: absolute;
-  height: 2px;
-  background: #e5dfc2aa;
-  transform-origin: left;
-  border-radius: 5px;
-}
-
-.road.one {
-  width: 85%;
-  top: 34%;
-  left: 12%;
-  transform: rotate(26deg);
-}
-
-.road.two {
-  width: 65%;
-  top: 68%;
-  left: 24%;
-  transform: rotate(-28deg);
-}
-
-.road.three {
-  width: 58%;
-  top: 15%;
-  left: 35%;
-  transform: rotate(75deg);
-}
-
-.river {
-  position: absolute;
-  width: 4px;
-  height: 75%;
-  left: 58%;
-  top: 5%;
-  background: #8eabb0aa;
-  transform: rotate(24deg);
-  border-radius: 50%;
-}
-
-.map-label {
-  position: absolute;
-  color: #fff;
-  text-shadow: 0 1px 5px #172a22;
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-}
-
-.label-portugal {
-  left: 42%;
-  top: 48%;
-  font-family: Georgia, serif;
-  font-size: 19px;
-  letter-spacing: 3px;
-}
-
-.label-lisboa { left: 38%; top: 72%; }
-.label-porto { left: 49%; top: 23%; }
-.label-esp { right: 7%; top: 42%; }
-
-/* RETALHOS FOTOGRÁFICOS */
-
-.patch {
-  position: absolute;
-  width: 76px;
-  height: 76px;
-  border: 3px solid var(--terra);
-  overflow: hidden;
-  border-radius: 28% 42% 31% 40%;
-  box-shadow: 0 5px 16px #15271d77;
-  background: #d7d4b8;
-}
-
-.patch img {
+#map {
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
 
-.patch.one { left: 28%; top: 34%; transform: rotate(-7deg); }
-.patch.two { left: 62%; top: 58%; transform: rotate(6deg); }
-.patch.three { left: 49%; top: 12%; width: 57px; height: 57px; }
-
-.patch-label {
-  position: absolute;
-  background: #F5F7EF;
-  color: var(--green);
-  font-family: Georgia, serif;
-  font-size: 11px;
-  padding: 5px 9px;
-  border-radius: 20px;
-  box-shadow: 0 3px 9px #15271d44;
+.leaflet-control-attribution {
+  font-size: 9px !important;
 }
-
-.patch-label.one { left: 24%; top: 45%; }
-.patch-label.two { left: 58%; top: 69%; }
-.patch-label.three { left: 47%; top: 20%; }
-
-/* ELEMENTOS FLUTUANTES */
 
 .map-top {
   position: absolute;
-  top: 17px;
-  left: 17px;
-  right: 17px;
+  z-index: 450;
+  top: 16px;
+  left: 16px;
+  right: 16px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
 }
 
 .location-pill {
-  background: #F5F7EFEE;
-  border: 1px solid #ffffff88;
-  padding: 10px 14px;
+  background: #F5F7EFED;
+  border: 1px solid #ffffff;
   border-radius: 30px;
+  padding: 10px 15px;
   font-size: 11px;
-  box-shadow: 0 3px 12px #20352b22;
+  color: var(--green);
+  box-shadow: 0 3px 13px #20352b20;
+  pointer-events: auto;
 }
 
 .location-pill strong {
   font-weight: 700;
 }
 
-.layers {
-  width: 40px;
-  height: 40px;
+.layers-button {
+  width: 41px;
+  height: 41px;
+  border: 1px solid white;
   border-radius: 50%;
-  background: #F5F7EFEE;
-  display: grid;
-  place-items: center;
-  font-size: 18px;
+  background: #F5F7EFED;
+  color: var(--green);
+  font-size: 19px;
+  box-shadow: 0 3px 12px #20352b20;
+  pointer-events: auto;
 }
 
 .map-bottom {
   position: absolute;
+  z-index: 450;
+  right: 16px;
   bottom: 20px;
-  right: 17px;
   display: grid;
   gap: 9px;
 }
 
 .map-control {
-  width: 42px;
-  height: 42px;
+  width: 43px;
+  height: 43px;
   border-radius: 50%;
-  border: 1px solid #ffffff99;
-  background: #F5F7EFEE;
-  display: grid;
-  place-items: center;
-  font-size: 19px;
-  box-shadow: 0 3px 10px #20352b22;
+  border: 1px solid white;
+  background: #F5F7EFED;
+  color: var(--green);
+  font-size: 20px;
+  box-shadow: 0 3px 12px #20352b20;
 }
 
-/* BARRA INFERIOR */
+/* MARCADORES FOTOGRÁFICOS */
+
+.leaflet-div-icon {
+  background: transparent;
+  border: 0;
+}
+
+.photo-marker {
+  width: 78px;
+  height: 78px;
+  overflow: hidden;
+  border: 3px solid var(--terra);
+  border-radius: 28% 42% 31% 40%;
+  background: white;
+  box-shadow: 0 5px 16px #15271d77;
+}
+
+.photo-marker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-caption {
+  margin-top: 5px;
+  padding: 5px 9px;
+  background: #F5F7EFED;
+  color: var(--green);
+  border: 1px solid var(--terra);
+  border-radius: 20px;
+  font-family: Georgia, serif;
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 3px 9px #15271d33;
+}
+
+/* ESTADO INICIAL */
+
+#empty-state {
+  position: absolute;
+  z-index: 440;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(300px, calc(100% - 44px));
+  padding: 25px 22px;
+  border-radius: 23px;
+  background: #F5F7EFF2;
+  border: 1px solid white;
+  box-shadow: 0 8px 30px #243c2b25;
+  text-align: center;
+}
+
+.empty-symbol {
+  font-size: 31px;
+  margin-bottom: 10px;
+}
+
+#empty-state h2 {
+  font-family: Georgia, serif;
+  font-size: 21px;
+  font-weight: normal;
+  margin: 0 0 9px;
+}
+
+#empty-state p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0 0 17px;
+}
+
+/* BOTÕES */
+
+.primary {
+  border: 0;
+  border-radius: 14px;
+  background: var(--terra);
+  color: white;
+  padding: 13px 18px;
+  font-weight: bold;
+  box-shadow: 0 4px 11px #a84e3830;
+}
+
+.secondary {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  color: var(--green);
+  padding: 12px;
+  font-weight: bold;
+}
+
+/* NAVEGAÇÃO */
 
 nav {
-  height: 79px;
+  height: 81px;
   flex-shrink: 0;
   background: var(--sage);
+  border-top: 1px solid var(--line);
   display: flex;
   justify-content: space-around;
   align-items: center;
-  padding: 5px 5px 9px;
+  padding: 5px 5px max(8px, env(safe-area-inset-bottom));
+  z-index: 600;
 }
 
 .nav-item {
   flex: 1;
+  border: 0;
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -313,107 +299,800 @@ nav {
   font-weight: bold;
 }
 
-.add {
+.nav-item.add {
   margin-top: -26px;
 }
 
-.add .nav-icon {
+.nav-item.add .nav-icon {
   width: 57px;
   height: 57px;
-  border-radius: 20px;
-  background: var(--terra);
-  color: white;
-  border: 5px solid var(--cream);
   display: grid;
   place-items: center;
+  border-radius: 20px;
+  border: 5px solid var(--cream);
+  background: var(--terra);
+  color: white;
   font-size: 29px;
   box-shadow: 0 5px 13px #753e3033;
 }
 
-@media (max-height: 700px) {
-  .phone { height: 96vh; }
-  header { padding-top: 13px; padding-bottom: 12px; }
-  nav { height: 70px; }
+/* PAINÉIS */
+
+#panel {
+  position: absolute;
+  z-index: 700;
+  inset: 76px 0 81px;
+  background: var(--cream);
+  display: none;
+  overflow-y: auto;
+  padding: 23px 20px;
+}
+
+#panel.open { display: block; }
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.panel-head h2 {
+  font-family: Georgia, serif;
+  font-size: 27px;
+  font-weight: normal;
+  margin: 0;
+}
+
+.close-button {
+  width: 39px;
+  height: 39px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sage);
+  color: var(--green);
+  font-size: 22px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.memory-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  overflow: hidden;
+}
+
+.memory-card img {
+  width: 100%;
+  aspect-ratio: 1.12;
+  object-fit: cover;
+  display: block;
+}
+
+.memory-info {
+  padding: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.memory-info strong {
+  display: block;
+  color: var(--green);
+  font-family: Georgia, serif;
+  font-size: 14px;
+  font-weight: normal;
+  margin-bottom: 5px;
+}
+
+.delete-button {
+  border: 0;
+  border-radius: 9px;
+  background: #f7e9e3;
+  color: #994b38;
+  padding: 7px 9px;
+  margin-top: 9px;
+  font-size: 11px;
+}
+
+.empty-gallery {
+  text-align: center;
+  padding: 48px 15px;
+  color: var(--muted);
+  line-height: 1.6;
+  font-family: Georgia, serif;
+  font-size: 16px;
+}
+
+/* JANELA DE NOVA MEMÓRIA */
+
+#modal {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  background: #1b3028a8;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+#modal.open { display: flex; }
+
+.sheet {
+  width: 100%;
+  max-width: 600px;
+  background: var(--cream);
+  border-radius: 25px 25px 0 0;
+  padding: 23px 21px max(25px, env(safe-area-inset-bottom));
+  max-height: 88dvh;
+  overflow-y: auto;
+}
+
+.sheet h2 {
+  font-family: Georgia, serif;
+  font-size: 25px;
+  font-weight: normal;
+  margin: 0 0 8px;
+}
+
+.sheet-description {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 17px;
+}
+
+#fileInput { display: none; }
+
+#preview {
+  display: none;
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 15px;
+  margin: 12px 0;
+}
+
+.field {
+  display: block;
+  font-size: 12px;
+  font-weight: bold;
+  margin: 15px 0 7px;
+}
+
+input[type=text] {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: white;
+  color: var(--green);
+  padding: 13px;
+  outline-color: var(--terra);
+}
+
+.location-note {
+  margin-top: 9px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.sheet-actions {
+  display: flex;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.sheet-actions button { flex: 1; }
+
+#toast {
+  position: absolute;
+  z-index: 1200;
+  left: 50%;
+  bottom: 94px;
+  transform: translateX(-50%);
+  background: var(--green);
+  color: white;
+  padding: 11px 16px;
+  border-radius: 13px;
+  font-size: 12px;
+  display: none;
+  max-width: 90%;
+  text-align: center;
+  box-shadow: 0 4px 15px #172a2240;
+}
+
+@media (min-width: 700px) {
+  body { background: #e9eee6; }
+  #app { box-shadow: 0 0 45px #294a3920; }
 }
 </style>
 </head>
 
 <body>
-<div class="phone">
+<div id="app">
 
-  <header>
-    <div>
-      <div class="brand">Retalhos</div>
-      <div class="subtitle">O mundo feito de memórias</div>
-    </div>
-    <div class="profile">R</div>
-  </header>
+<header>
+  <div>
+    <div class="brand">Retalhos</div>
+    <div class="subtitle">O mundo feito de memórias</div>
+  </div>
+  <button class="profile-button" id="profileBtn" aria-label="Perfil">R</button>
+</header>
 
-  <main class="map">
-    <div class="ocean"></div>
-    <div class="terrain"></div>
+<div id="map-wrap">
+  <div id="map"></div>
 
-    <div class="road one"></div>
-    <div class="road two"></div>
-    <div class="road three"></div>
-    <div class="river"></div>
+  <div class="map-top">
+    <div class="location-pill">
+      <strong>Portugal</strong>
+      <span id="counter"> · Ainda sem memórias</span>
+    </div>
+    <button class="layers-button" id="homeBtn" aria-label="Voltar a Portugal">◈</button>
+  </div>
 
-    <div class="map-label label-portugal">Portugal</div>
-    <div class="map-label label-lisboa">Lisboa</div>
-    <div class="map-label label-porto">Porto</div>
-    <div class="map-label label-esp">Espanha</div>
+  <div class="map-bottom">
+    <button class="map-control" id="locate" aria-label="A minha localização">◎</button>
+    <button class="map-control" id="zoomIn" aria-label="Aumentar zoom">＋</button>
+    <button class="map-control" id="zoomOut" aria-label="Diminuir zoom">−</button>
+  </div>
 
-    <div class="map-top">
-      <div class="location-pill">
-        <strong>Portugal</strong> · 12 memórias
-      </div>
-      <div class="layers">◈</div>
-    </div>
-
-    <div class="patch one">
-      <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=300" alt="">
-    </div>
-    <div class="patch-label one">Sintra</div>
-
-    <div class="patch two">
-      <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=300" alt="">
-    </div>
-    <div class="patch-label two">Praia</div>
-
-    <div class="patch three">
-      <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=300" alt="">
-    </div>
-    <div class="patch-label three">Serra</div>
-
-    <div class="map-bottom">
-      <div class="map-control">◎</div>
-      <div class="map-control">＋</div>
-    </div>
-  </main>
-
-  <nav>
-    <div class="nav-item active">
-      <span class="nav-icon">⌖</span>
-      <span>Mapa</span>
-    </div>
-    <div class="nav-item">
-      <span class="nav-icon">▧</span>
-      <span>Memórias</span>
-    </div>
-    <div class="nav-item add">
-      <span class="nav-icon">＋</span>
-      <span>Adicionar</span>
-    </div>
-    <div class="nav-item">
-      <span class="nav-icon">◎</span>
-      <span>Explorar</span>
-    </div>
-    <div class="nav-item">
-      <span class="nav-icon">◯</span>
-      <span>Perfil</span>
-    </div>
-  </nav>
-
+  <div id="empty-state">
+    <div class="empty-symbol">✳</div>
+    <h2>O teu mundo começa aqui</h2>
+    <p>Cada fotografia guarda um lugar. Cada lugar guarda uma história. Começa a construir o teu mapa de memórias.</p>
+    <button class="primary" id="firstAdd">Adicionar fotografias</button>
+  </div>
 </div>
+
+<section id="panel">
+  <div class="panel-head">
+    <h2 id="panelTitle">Memórias</h2>
+    <button class="close-button" id="closePanel">×</button>
+  </div>
+  <div id="panelContent"></div>
+</section>
+
+<nav aria-label="Navegação principal">
+  <button class="nav-item active" data-tab="map">
+    <span class="nav-icon">⌖</span>
+    <span>Mapa</span>
+  </button>
+
+  <button class="nav-item" data-tab="memories">
+    <span class="nav-icon">▧</span>
+    <span>Memórias</span>
+  </button>
+
+  <button class="nav-item add" id="addBtn">
+    <span class="nav-icon">＋</span>
+    <span>Adicionar</span>
+  </button>
+
+  <button class="nav-item" data-tab="explore">
+    <span class="nav-icon">◎</span>
+    <span>Explorar</span>
+  </button>
+
+  <button class="nav-item" data-tab="profile">
+    <span class="nav-icon">◯</span>
+    <span>Perfil</span>
+  </button>
+</nav>
+
+<div id="modal">
+  <div class="sheet">
+    <h2>Uma nova memória</h2>
+    <p class="sheet-description">
+      Escolhe uma ou várias fotografias. Se tiverem localização GPS,
+      tentaremos encontrá-las automaticamente.
+    </p>
+
+    <input id="fileInput" type="file" accept="image/*" multiple>
+
+    <button class="secondary" id="choosePhoto" style="width:100%">
+      Escolher fotografias do telemóvel
+    </button>
+
+    <img id="preview" alt="Pré-visualização da fotografia">
+
+    <label class="field" for="place">Onde foi este momento?</label>
+    <input id="place" type="text" placeholder="Ex.: Sintra, Lamego, Praia das Maçãs...">
+
+    <button class="secondary" id="chooseMap" style="width:100%;margin-top:10px">
+      Escolher localização no mapa
+    </button>
+
+    <div class="location-note" id="locationNote">
+      Podes usar o GPS da fotografia ou escolher manualmente o local no mapa.
+    </div>
+
+    <div class="sheet-actions">
+      <button class="secondary" id="cancel">Cancelar</button>
+      <button class="primary" id="save">Guardar memória</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  let map;
+  let db;
+  let memories = [];
+  let pending = [];
+  let selectedLatLng = null;
+  let choosingOnMap = false;
+  let previewUrl = null;
+  let galleryUrls = [];
+
+  const DB_NAME = 'retalhos-memorias-v1';
+  const STORE = 'memories';
+
+  function toast(message) {
+    const element = $('toast');
+    element.textContent = message;
+    element.style.display = 'block';
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => {
+      element.style.display = 'none';
+    }, 2800);
+  }
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore(STORE, {
+          keyPath: 'id',
+          autoIncrement: true
+        });
+      };
+
+      request.onsuccess = () => {
+        db = request.result;
+        resolve();
+      };
+
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  function allMemories() {
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(STORE)
+        .objectStore(STORE).getAll();
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  function putMemory(item) {
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(STORE, 'readwrite')
+        .objectStore(STORE).add(item);
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  function deleteMemory(id) {
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(STORE, 'readwrite')
+        .objectStore(STORE).delete(id);
+
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[char]));
+  }
+
+  function initMap() {
+    map = L.map('map', {
+      zoomControl: false,
+      preferCanvas: true
+    }).setView([39.55, -8.0], 6);
+
+    L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 19,
+        attribution: 'Tiles © Esri'
+      }
+    ).addTo(map);
+
+    map.on('click', event => {
+      if (!choosingOnMap) return;
+
+      selectedLatLng = event.latlng;
+      choosingOnMap = false;
+      $('modal').classList.add('open');
+
+      $('locationNote').textContent =
+        'Localização escolhida no mapa.';
+
+      toast('Localização selecionada.');
+    });
+  }
+
+  function photoIcon(memory) {
+    const url = URL.createObjectURL(memory.blob);
+
+    return L.divIcon({
+      className: '',
+      iconSize: [92, 110],
+      iconAnchor: [46, 45],
+      html:
+        '<div class="photo-marker">' +
+          '<img src="' + url + '" alt="">' +
+        '</div>' +
+        '<div class="photo-caption">' +
+          escapeHtml(memory.place || 'Memória') +
+        '</div>'
+    });
+  }
+
+  function drawMemories() {
+    if (!map) return;
+
+    map.eachLayer(layer => {
+      if (layer instanceof L.Marker) {
+        map.removeLayer(layer);
+      }
+    });
+
+    memories.forEach(memory => {
+      if (!Number.isFinite(memory.lat) ||
+          !Number.isFinite(memory.lng)) return;
+
+      const marker = L.marker(
+        [memory.lat, memory.lng],
+        { icon: photoIcon(memory) }
+      ).addTo(map);
+
+      marker.on('click', () => showMemory(memory));
+    });
+
+    $('counter').textContent = memories.length
+      ? ' · ' + memories.length +
+        (memories.length === 1 ? ' memória' : ' memórias')
+      : ' · Ainda sem memórias';
+
+    $('empty-state').style.display =
+      memories.length ? 'none' : 'block';
+  }
+
+  function showMemory(memory) {
+    const url = URL.createObjectURL(memory.blob);
+    const win = window.open('', '_blank');
+
+    if (!win) {
+      URL.revokeObjectURL(url);
+      toast('Não foi possível abrir a fotografia.');
+      return;
+    }
+
+    win.document.write(
+      '<!DOCTYPE html><html lang="pt-PT"><head>' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<title>Retalhos</title></head>' +
+      '<body style="margin:0;padding:20px;background:#F5F7EF;color:#284A39;font-family:Georgia,serif;text-align:center">' +
+      '<img src="' + url + '" style="max-width:100%;max-height:75vh;object-fit:contain;border-radius:12px">' +
+      '<h2>' + escapeHtml(memory.place || 'Uma memória') + '</h2>' +
+      '<p>Retalhos — O mundo feito de memórias</p>' +
+      '</body></html>'
+    );
+  }
+
+  function openModal() {
+    pending = [];
+    selectedLatLng = null;
+    choosingOnMap = false;
+
+    $('fileInput').value = '';
+    $('place').value = '';
+    $('preview').style.display = 'none';
+    $('locationNote').textContent =
+      'Podes usar o GPS da fotografia ou escolher manualmente o local no mapa.';
+
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    }
+
+    $('modal').classList.add('open');
+  }
+
+  function closeModal() {
+    $('modal').classList.remove('open');
+    choosingOnMap = false;
+  }
+
+  $('addBtn').onclick = openModal;
+  $('firstAdd').onclick = openModal;
+  $('choosePhoto').onclick = () => $('fileInput').click();
+  $('cancel').onclick = closeModal;
+
+  $('chooseMap').onclick = () => {
+    if (!pending.length) {
+      toast('Escolhe primeiro uma fotografia.');
+      return;
+    }
+
+    $('modal').classList.remove('open');
+    choosingOnMap = true;
+    toast('Toca no mapa no local pretendido.');
+  };
+
+  $('fileInput').addEventListener('change', async event => {
+    pending = [...event.target.files].filter(file =>
+      file.type.startsWith('image/')
+    );
+
+    if (!pending.length) return;
+
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+
+    previewUrl = URL.createObjectURL(pending[0]);
+    $('preview').src = previewUrl;
+    $('preview').style.display = 'block';
+
+    let gpsFound = false;
+
+    try {
+      const gps = await exifr.gps(pending[0]);
+
+      if (gps &&
+          Number.isFinite(gps.latitude) &&
+          Number.isFinite(gps.longitude)) {
+        selectedLatLng = {
+          lat: gps.latitude,
+          lng: gps.longitude
+        };
+
+        gpsFound = true;
+        $('locationNote').textContent =
+          'Encontrámos coordenadas GPS nesta fotografia.';
+      }
+    } catch (error) {}
+
+    if (pending.length > 1) {
+      toast(pending.length + ' fotografias selecionadas.');
+      $('locationNote').textContent =
+        'Cada fotografia com GPS será localizada individualmente. As restantes usarão o local escolhido no mapa.';
+    } else if (gpsFound) {
+      toast('Encontrámos a localização GPS!');
+    }
+  });
+
+  $('save').onclick = async () => {
+    if (!pending.length) {
+      toast('Escolhe primeiro uma fotografia.');
+      return;
+    }
+
+    const place = $('place').value.trim() || 'Lugar por identificar';
+    let saved = 0;
+    let lastPosition = null;
+
+    for (const file of pending) {
+      let position = null;
+
+      try {
+        const gps = await exifr.gps(file);
+
+        if (gps &&
+            Number.isFinite(gps.latitude) &&
+            Number.isFinite(gps.longitude)) {
+          position = {
+            lat: gps.latitude,
+            lng: gps.longitude
+          };
+        }
+      } catch (error) {}
+
+      if (!position) position = selectedLatLng;
+
+      if (!position) {
+        toast('Esta fotografia não tem GPS. Escolhe o local no mapa.');
+        return;
+      }
+
+      await putMemory({
+        blob: file,
+        place,
+        lat: position.lat,
+        lng: position.lng,
+        createdAt: Date.now(),
+        name: file.name
+      });
+
+      saved++;
+      lastPosition = position;
+    }
+
+    closeModal();
+
+    memories = await allMemories();
+    drawMemories();
+
+    toast(saved + (saved === 1
+      ? ' memória guardada.'
+      : ' memórias guardadas.'));
+
+    if (lastPosition) {
+      map.setView(
+        [lastPosition.lat, lastPosition.lng],
+        11
+      );
+    }
+  };
+
+  $('zoomIn').onclick = () => map.zoomIn();
+  $('zoomOut').onclick = () => map.zoomOut();
+
+  $('homeBtn').onclick = () => {
+    map.setView([39.55, -8.0], 6);
+  };
+
+  $('locate').onclick = () => {
+    if (!navigator.geolocation) {
+      toast('Localização indisponível neste dispositivo.');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        map.setView(
+          [position.coords.latitude, position.coords.longitude],
+          13
+        );
+      },
+      () => toast('Não foi possível obter a localização.')
+    );
+  };
+
+  function showPanel(tab) {
+    $('map-wrap').style.display = 'none';
+    $('panel').classList.add('open');
+
+    const titles = {
+      memories: 'As minhas memórias',
+      explore: 'Explorar',
+      profile: 'O meu perfil'
+    };
+
+    $('panelTitle').textContent = titles[tab] || 'Retalhos';
+
+    if (tab === 'memories') {
+      galleryUrls.forEach(URL.revokeObjectURL);
+      galleryUrls = [];
+
+      if (!memories.length) {
+        $('panelContent').innerHTML =
+          '<div class="empty-gallery">Ainda não há memórias por aqui.<br>O teu mundo está à espera da primeira fotografia.</div>';
+        return;
+      }
+
+      $('panelContent').innerHTML =
+        '<div class="photo-grid">' +
+        memories.map(memory =>
+          '<article class="memory-card">' +
+            '<img data-photo="' + memory.id + '" alt="">' +
+            '<div class="memory-info">' +
+              '<strong>' + escapeHtml(memory.place) + '</strong>' +
+              new Date(memory.createdAt).toLocaleDateString('pt-PT') +
+              '<br><button class="delete-button" data-delete="' +
+              memory.id + '">Apagar memória</button>' +
+            '</div>' +
+          '</article>'
+        ).join('') +
+        '</div>';
+
+      memories.forEach(memory => {
+        const image = $('panelContent').querySelector(
+          '[data-photo="' + memory.id + '"]'
+        );
+
+        if (image) {
+          const url = URL.createObjectURL(memory.blob);
+          galleryUrls.push(url);
+          image.src = url;
+        }
+      });
+
+      $('panelContent').querySelectorAll('[data-delete]')
+        .forEach(button => {
+          button.onclick = async () => {
+            if (!confirm('Apagar esta memória deste dispositivo?')) return;
+
+            await deleteMemory(Number(button.dataset.delete));
+            memories = await allMemories();
+            drawMemories();
+            showPanel('memories');
+          };
+        });
+
+    } else if (tab === 'explore') {
+      $('panelContent').innerHTML =
+        '<div class="empty-gallery">Há um mundo inteiro à tua espera.<br><br>À medida que guardares memórias, vamos descobrir os lugares que já fazem parte da tua história.</div>';
+
+    } else {
+      $('panelContent').innerHTML =
+        '<div class="empty-gallery"><strong>Retalhos</strong><br>O mundo feito de memórias.<br><br>' +
+        memories.length + ' memórias guardadas neste dispositivo.</div>';
+    }
+  }
+
+  $('closePanel').onclick = () => {
+    $('panel').classList.remove('open');
+    $('map-wrap').style.display = 'block';
+    document.querySelectorAll('.nav-item').forEach(button =>
+      button.classList.remove('active')
+    );
+    document.querySelector('[data-tab="map"]').classList.add('active');
+  };
+
+  document.querySelectorAll('.nav-item[data-tab]').forEach(button => {
+    button.onclick = () => {
+      document.querySelectorAll('.nav-item').forEach(item =>
+        item.classList.remove('active')
+      );
+
+      button.classList.add('active');
+
+      if (button.dataset.tab === 'map') {
+        $('panel').classList.remove('open');
+        $('map-wrap').style.display = 'block';
+      } else {
+        showPanel(button.dataset.tab);
+      }
+    };
+  });
+
+  $('profileBtn').onclick = () => {
+    document.querySelectorAll('.nav-item').forEach(item =>
+      item.classList.remove('active')
+    );
+    showPanel('profile');
+  };
+
+  (async () => {
+    try {
+      await openDB();
+      memories = await allMemories();
+      initMap();
+      drawMemories();
+    } catch (error) {
+      console.error(error);
+      toast('Não foi possível iniciar o armazenamento local.');
+    }
+  })();
+
+})();
+</script>
 </body>
 </html>
