@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#b56547" />
+  <title>Retalhos — Manta de memórias sobre o mapa</title>
+  <style>
+    /* Paleta artesanal em creme, pedra e terracota */
+    :root {
+      --fundo-externo: #f3ede2;
+      --cartao: #faf6f0;
+      --creme-faixa: #f3ede2;
+      --pedra: #e5ddd0;
+      --borda: #e2d9cb;
+      --terracota: #b56547;
+      --terracota-escura: #8f472c;
+      --terracota-suave: #efe2db;
+      --terracota-borda: #d8b5a6;
+      --tinta: #332c27;
+      --tinta-suave: #75695f;
+      --quadricula: rgba(168, 156, 142, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: var(--fundo-externo);
+      color: var(--tinta);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* Palco externo centrado para visualização mobile-first */
+    .palco {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 16px;
+      padding: 20px 12px 28px;
+    }
+
+    /* Painel comparativo das 3 propostas de logótipo e ícone PWA */
+    .estudio-identidade {
+      width: 100%;
+      max-width: 430px;
+      background-color: #fbf9f5;
+      border: 1px solid var(--borda);
+      border-radius: 24px;
+      padding: 14px 14px 16px;
+      box-shadow: 0 12px 30px rgba(51, 44, 39, 0.06);
+    }
+
+    .estudio-topo {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .estudio-titulo {
+      margin: 0;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--tinta);
+    }
+
+    .estudio-sub {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--terracota);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .grade-propostas {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .btn-proposta {
+      border: 1.5px solid var(--borda);
+      background-color: var(--cartao);
+      border-radius: 16px;
+      padding: 10px 6px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 7px;
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn-proposta:hover {
+      border-color: var(--terracota-borda);
+      transform: translateY(-1px);
+    }
+
+    .btn-proposta.ativa {
+      border-color: var(--terracota);
+      background-color: var(--terracota-suave);
+      box-shadow: 0 0 0 2px rgba(181, 101, 71, 0.2);
+    }
+
+    .pwa-dock-preview {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pwa-icon-frame {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      box-shadow: 0 6px 14px rgba(51, 44, 39, 0.14);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    .pwa-app-label {
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: var(--tinta-suave);
+      letter-spacing: -0.01em;
+    }
+
+    .proposta-nome {
+      font-size: 0.7rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--tinta);
+    }
+
+    .proposta-tag {
+      font-size: 0.62rem;
+      line-height: 1.2;
+      color: var(--tinta-suave);
+    }
+
+    .estudio-rodape-pwa {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background-color: var(--creme-faixa);
+      border: 1px solid var(--borda);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .estudio-desc {
+      margin: 0;
+      font-size: 0.72rem;
+      line-height: 1.35;
+      color: var(--tinta-suave);
+    }
+
+    /* Moldura mobile-first */
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      background-color: #fbf9f5;
+      border: 1px solid var(--borda);
+      border-radius: 28px;
+      box-shadow: 0 16px 40px rgba(51, 44, 39, 0.09);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 480px) {
+      .palco {
+        padding: 10px 0 0;
+        gap: 10px;
+      }
+
+      .estudio-identidade {
+        width: calc(100% - 20px);
+        border-radius: 20px;
+      }
+
+      .app-shell {
+        max-width: 100%;
+        min-height: 100dvh;
+        border-radius: 24px 24px 0 0;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* Cabeçalho centrado sem botões de anos, filtros ou GPS no topo */
+    .topo {
+      padding: 20px 18px 14px;
+      border-bottom: 1px solid var(--borda);
+      background-color: #fbf9f5;
+      text-align: center;
+    }
+
+    .marca-centrada {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .titulo-app {
+      margin: 0;
+      font-size: 1.34rem;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--tinta);
+    }
+
+    .titulo-serif {
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--terracota);
+      letter-spacing: 0.01em;
+      font-size: 1.44rem;
+    }
+
+    .titulo-terracota {
+      color: var(--terracota);
+    }
+
+    .subtitulo-app {
+      margin: 6px auto 0;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      color: var(--tinta-suave);
+    }
+
+    .faixa-variante {
+      margin-top: 14px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background-color: var(--creme-faixa);
+      border: 1px solid var(--borda);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: var(--tinta-suave);
+      text-align: left;
+    }
+
+    .faixa-variante strong {
+      color: var(--terracota);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* Área principal do Mapa-Manta */
+    .area-manta {
+      padding: 16px 18px 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mapa-quadriculado {
+      position: relative;
+      height: 450px;
+      border-radius: 20px;
+      border: 1px solid var(--borda);
+      background-color: #ebe4d8;
+      background-image:
+        linear-gradient(to right, var(--quadricula) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--quadricula) 1px, transparent 1px);
+      background-size: 24px 24px;
+      overflow: hidden;
+    }
+
+    .contador-manta {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 3;
+      background-color: rgba(250, 246, 240, 0.94);
+      border: 1px solid var(--borda);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--tinta-suave);
+    }
+
+    .caminho-manta {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Cartões de retalho colados na manta */
+    .retalho-card {
+      position: absolute;
+      background-color: #fcfaf6;
+      border: 1.5px solid #e6ddd0;
+      border-radius: 14px;
+      padding: 7px 7px 8px;
+      box-shadow: 0 6px 16px rgba(51, 44, 39, 0.1);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .retalho-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(51, 44, 39, 0.14);
+    }
+
+    .retalho-card:focus-visible {
+      outline: 2px solid var(--terracota);
+      outline-offset: 2px;
+    }
+
+    .retalho-card.selecionado {
+      border-color: var(--terracota);
+      box-shadow: 0 0 0 2px rgba(181, 101, 71, 0.25), 0 10px 20px rgba(51, 44, 39, 0.14);
+      z-index: 2;
+    }
+
+    .retalho-mancha {
+      width: 100%;
+      border-radius: 9px;
+    }
+
+    .retalho-rodape {
+      margin-top: 6px;
+      padding: 0 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--tinta);
+    }
+
+    .ponto {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* 1. Sintra */
+    .r-sintra {
+      top: 16px;
+      left: 16px;
+      width: 138px;
+      border-color: #d9a48d;
+    }
+    .r-sintra .retalho-mancha {
+      height: 106px;
+      background: linear-gradient(145deg, #c87452, #a85537);
+    }
+    .r-sintra .ponto {
+      background-color: #b56547;
+    }
+
+    /* 2. Porto */
+    .r-porto {
+      top: 56px;
+      right: 16px;
+      width: 74px;
+    }
+    .r-porto .retalho-mancha {
+      height: 86px;
+      background: linear-gradient(160deg, #dce2db, #98a898);
+    }
+    .r-porto .ponto {
+      background-color: #6f8672;
+    }
+
+    /* 3. Mértola */
+    .r-mertola {
+      top: 156px;
+      left: 56px;
+      width: 82px;
+    }
+    .r-mertola .retalho-mancha {
+      height: 76px;
+      background: linear-gradient(150deg, #dfab82, #b4784d);
+    }
+    .r-mertola .ponto {
+      background-color: #b56547;
+    }
+
+    /* 4. Itália */
+    .r-italia {
+      bottom: 58px;
+      right: 18px;
+      width: 122px;
+    }
+    .r-italia .retalho-mancha {
+      height: 74px;
+      background: linear-gradient(145deg, #d7b08c, #a77a54);
+    }
+    .r-italia .ponto {
+      background-color: #9c4a32;
+    }
+
+    /* 5. Tavira */
+    .r-tavira {
+      bottom: 16px;
+      left: 16px;
+      width: 104px;
+    }
+    .r-tavira .retalho-mancha {
+      height: 54px;
+      background: linear-gradient(145deg, #d5b499, #b28c70);
+    }
+    .r-tavira .ponto {
+      background-color: #7a5842;
+    }
+
+    /* 6. Retalho por preencher */
+    .r-vazio {
+      bottom: 20px;
+      left: 134px;
+      width: 112px;
+      height: 84px;
+      background-color: rgba(252, 250, 246, 0.92);
+      border: 1.5px dashed #cfa896;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .r-vazio strong {
+      font-size: 0.74rem;
+      color: var(--terracota);
+    }
+
+    .r-vazio span {
+      margin-top: 3px;
+      font-size: 0.66rem;
+      color: var(--tinta-suave);
+    }
+
+    /* Painel discreto de estado/detalhe abaixo do mapa */
+    .painel-info {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background-color: var(--creme-faixa);
+      border: 1px solid var(--borda);
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: var(--tinta);
+      display: none;
+    }
+
+    .painel-info.visivel {
+      display: block;
+    }
+
+    /* Bloco Póster comemorativo */
+    .bloco-poster {
+      margin: 2px 18px 14px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--borda);
+      background-color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .bloco-poster.destaque {
+      border-color: var(--terracota);
+      box-shadow: 0 0 0 2px rgba(181, 101, 71, 0.18);
+    }
+
+    .poster-esq {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .mini-poster {
+      width: 34px;
+      height: 42px;
+      border-radius: 7px;
+      border: 1px solid var(--borda);
+      background-color: #f6f1e8;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-poster span {
+      border-radius: 2px;
+      background-color: #d8c7b2;
+    }
+
+    .mini-poster span:first-child {
+      background-color: #c8896c;
+    }
+
+    .poster-texto {
+      min-width: 0;
+    }
+
+    .poster-titulo {
+      margin: 0;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--tinta);
+    }
+
+    .poster-desc {
+      margin: 2px 0 0;
+      font-size: 0.72rem;
+      color: var(--tinta-suave);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-ver-poster {
+      padding: 8px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--terracota-borda);
+      background-color: var(--terracota-suave);
+      color: var(--terracota);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.14s ease, transform 0.12s ease;
+    }
+
+    .btn-ver-poster:hover {
+      background-color: #e7d3c8;
+    }
+
+    .btn-ver-poster:active {
+      transform: scale(0.98);
+    }
+
+    /* Barra de navegação inferior fixa na base do telemóvel */
+    .barra-inferior {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      border-top: 1px solid var(--borda);
+      background-color: #ffffff;
+      padding: 8px 12px 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .nav-item {
+      border: 0;
+      background: transparent;
+      border-radius: 12px;
+      padding: 7px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      color: var(--tinta-suave);
+      font-size: 0.72rem;
+      font-weight: 600;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-item.ativo {
+      background-color: var(--creme-faixa);
+      color: var(--terracota);
+    }
+
+    .nav-traco {
+      width: 22px;
+      height: 5px;
+      border-radius: 999px;
+      background-color: #dcd3c6;
+    }
+
+    .nav-item.ativo .nav-traco {
+      background-color: var(--terracota);
+    }
+  </style>
+</head>
+<body>
+  <div class="palco">
+    <!-- Comparador visual das 3 propostas de logótipo e ícone PWA -->
+    <section class="estudio-identidade" aria-label="Comparar propostas de logótipo e ícone da app">
+      <div class="estudio-topo">
+        <h2 class="estudio-titulo">Logótipo &amp; Ícone da App (PWA)</h2>
+        <span class="estudio-sub">Toca para testar</span>
+      </div>
+
+      <div class="grade-propostas" role="group" aria-label="Propostas de identidade visual">
+        <!-- Proposta 1: O Ponto de Costura -->
+        <button class="btn-proposta ativa" type="button" data-proposta="1" aria-pressed="true">
+          <div class="pwa-dock-preview">
+            <div class="pwa-icon-frame" aria-hidden="true">
+              <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+                <rect width="52" height="52" rx="14" fill="#c77a5c" />
+                <rect x="4" y="4" width="44" height="44" rx="11" stroke="#fbf9f5" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 2.5" />
+                <path d="M18 18 L34 34 M34 18 L18 34" stroke="#fbf9f5" stroke-width="4.2" stroke-linecap="round" />
+                <circle cx="26" cy="26" r="1.6" fill="#b56547" />
+              </svg>
+            </div>
+            <span class="pwa-app-label">Retalhos</span>
+          </div>
+          <div>
+            <div class="proposta-nome">1. Ponto de Costura</div>
+            <div class="proposta-tag">Serifada + botão</div>
+          </div>
+        </button>
+
+        <!-- Proposta 2: A Manta de Retalhos Geométrica -->
+        <button class="btn-proposta" type="button" data-proposta="2" aria-pressed="false">
+          <div class="pwa-dock-preview">
+            <div class="pwa-icon-frame" aria-hidden="true">
+              <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+                <rect width="52" height="52" rx="14" fill="#fbf9f5" />
+                <rect x="0.75" y="0.75" width="50.5" height="50.5" rx="13.25" stroke="#e2d9cb" stroke-width="1.5" />
+                <g transform="translate(9,9)">
+                  <rect width="34" height="34" rx="8" fill="#efe9df" />
+                  <polygon points="0,0 34,0 17,17" fill="#e5ddd0" />
+                  <polygon points="34,0 34,34 17,17" fill="#b56547" />
+                  <polygon points="34,34 0,34 17,17" fill="#8b9a7e" />
+                  <polygon points="0,34 0,0 17,17" fill="#d9a48d" />
+                  <path d="M0 0 L34 34 M34 0 L0 34" stroke="#fbf9f5" stroke-width="1.1" stroke-dasharray="2.2 2" />
+                </g>
+              </svg>
+            </div>
+            <span class="pwa-app-label">Retalhos</span>
+          </div>
+          <div>
+            <div class="proposta-nome">2. Manta Geométrica</div>
+            <div class="proposta-tag">4 retalhos unidos</div>
+          </div>
+        </button>
+
+        <!-- Proposta 3: O Retalho e o Mapa -->
+        <button class="btn-proposta" type="button" data-proposta="3" aria-pressed="false">
+          <div class="pwa-dock-preview">
+            <div class="pwa-icon-frame" aria-hidden="true">
+              <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+                <rect width="52" height="52" rx="14" fill="#fbf9f5" />
+                <rect x="0.75" y="0.75" width="50.5" height="50.5" rx="13.25" stroke="#e2d9cb" stroke-width="1.5" />
+                <circle cx="26" cy="26" r="20" fill="#b56547" />
+                <path d="M16 14 C21 12, 27 13, 31 17 C34 21, 33 27, 35 32 C32 37, 25 39, 19 37 C15 35, 14 29, 16 24 C17 20, 14 17, 16 14 Z" fill="#fbf9f5" fill-opacity="0.92" />
+                <rect x="21" y="19" width="13" height="11" rx="2.6" transform="rotate(-8 21 19)" fill="#d89074" stroke="#fbf9f5" stroke-width="1.2" />
+                <rect x="22.8" y="20.8" width="9.4" height="7.4" rx="1.6" transform="rotate(-8 22.8 20.8)" stroke="#fbf9f5" stroke-width="0.9" stroke-dasharray="1.8 1.5" />
+              </svg>
+            </div>
+            <span class="pwa-app-label">Retalhos</span>
+          </div>
+          <div>
+            <div class="proposta-nome">3. Retalho e Mapa</div>
+            <div class="proposta-tag">Emblema narrativo</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="estudio-rodape-pwa">
+        <p class="estudio-desc" id="descricaoProposta">
+          <strong>Proposta 1 — O Ponto de Costura:</strong> tipografia serifada acolhedora em terracota com botão de marfim no «o» e ícone PWA com ponto de cruz em creme.
+        </p>
+      </div>
+    </section>
+
+    <div class="app-shell">
+      <!-- Cabeçalho centrado: ícone/logo + "Retalhos" na mesma linha e frase logo por baixo -->
+      <header class="topo">
+        <div class="marca-centrada" id="marcaCabecalho"></div>
+
+        <p class="subtitulo-app">Manta de memórias sobre o mapa</p>
+
+        <div class="faixa-variante">
+          <span>Mapa em grande plano · Manta com retalhos colados</span>
+          <strong>VARIANTE 2</strong>
+        </div>
+      </header>
+
+      <!-- Área principal com o mapa quadriculado em grande plano -->
+      <main class="area-manta">
+        <div class="mapa-quadriculado" id="mapaQuadriculado">
+          <div class="contador-manta">5 retalhos colados · 1 por preencher</div>
+
+          <svg class="caminho-manta" viewBox="0 0 400 450" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              d="M148,78 C245,85 335,140 270,225 C205,310 105,275 155,345 C205,415 280,395 295,355"
+              fill="none"
+              stroke="#b59b84"
+              stroke-width="1.6"
+              stroke-dasharray="5 5"
+            />
+          </svg>
+
+          <!-- 1. Sintra -->
+          <article
+            class="retalho-card r-sintra"
+            data-detalhe="Sintra · Região de Lisboa · 2026 — Retalho principal colado na manta."
+            tabindex="0"
+            role="button"
+            aria-label="Retalho Sintra"
+          >
+            <div class="retalho-mancha"></div>
+            <div class="retalho-rodape">
+              <span>Sintra</span>
+              <span class="ponto"></span>
+            </div>
+          </article>
+
+          <!-- 2. Porto -->
+          <article
+            class="retalho-card r-porto"
+            data-detalhe="Porto · Região Norte · 2025 — Retalho vertical da viagem ao Douro."
+            tabindex="0"
+            role="button"
+            aria-label="Retalho Porto"
+          >
+            <div class="retalho-mancha"></div>
+            <div class="retalho-rodape">
+              <span>Porto</span>
+              <span class="ponto"></span>
+            </div>
+          </article>
+
+          <!-- 3. Mértola -->
+          <article
+            class="retalho-card r-mertola"
+            data-detalhe="Mértola · Baixo Alentejo · 2025 — Retalho de pedra quente e Guadiana."
+            tabindex="0"
+            role="button"
+            aria-label="Retalho Mértola"
+          >
+            <div class="retalho-mancha"></div>
+            <div class="retalho-rodape">
+              <span>Mértola</span>
+              <span class="ponto"></span>
+            </div>
+          </article>
+
+          <!-- 4. Itália -->
+          <article
+            class="retalho-card r-italia"
+            data-detalhe="Itália · Viagem Internacional · 2024 — Retalho panorâmico de fim de verão."
+            tabindex="0"
+            role="button"
+            aria-label="Retalho Itália"
+          >
+            <div class="retalho-mancha"></div>
+            <div class="retalho-rodape">
+              <span>Itália</span>
+              <span class="ponto"></span>
+            </div>
+          </article>
+
+          <!-- 5. Tavira -->
+          <article
+            class="retalho-card r-tavira"
+            data-detalhe="Tavira · Sotavento Algarvio · 2024 — Retalho de ria e salinas."
+            tabindex="0"
+            role="button"
+            aria-label="Retalho Tavira"
+          >
+            <div class="retalho-mancha"></div>
+            <div class="retalho-rodape">
+              <span>Tavira</span>
+              <span class="ponto"></span>
+            </div>
+          </article>
+
+          <!-- 6. Cartão por preencher -->
+          <article
+            class="retalho-card r-vazio"
+            data-detalhe="Por preencher · Espaço reservado para associar fotografia ou coordenadas GPS."
+            tabindex="0"
+            role="button"
+            aria-label="Retalho por preencher"
+          >
+            <strong>Por preencher</strong>
+            <span>Toque no retalho</span>
+          </article>
+        </div>
+
+        <!-- Painel de estado/detalhe abaixo do mapa -->
+        <div class="painel-info" id="painelInfo" role="status" aria-live="polite"></div>
+      </main>
+
+      <!-- Bloco Póster comemorativo -->
+      <section class="bloco-poster" id="blocoPoster" aria-label="Póster comemorativo">
+        <div class="poster-esq">
+          <div class="mini-poster" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <div class="poster-texto">
+            <p class="poster-titulo">Póster comemorativo</p>
+            <p class="poster-desc">Guardar composição da manta em formato de impressão</p>
+          </div>
+        </div>
+        <button class="btn-ver-poster" id="btnVerPoster" type="button">Ver póster</button>
+      </section>
+
+      <!-- Barra de navegação inferior fixa -->
+      <nav class="barra-inferior" aria-label="Navegação principal">
+        <button class="nav-item ativo" data-tab="Manta" type="button">
+          <span class="nav-traco"></span>
+          <span>Manta</span>
+        </button>
+        <button class="nav-item" data-tab="Gaveta" type="button">
+          <span class="nav-traco"></span>
+          <span>Gaveta</span>
+        </button>
+        <button class="nav-item" data-tab="Locais" type="button">
+          <span class="nav-traco"></span>
+          <span>Locais</span>
+        </button>
+        <button class="nav-item" data-tab="Póster" type="button">
+          <span class="nav-traco"></span>
+          <span>Póster</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function iniciarRetalhos() {
+      try {
+        const marcaCabecalho = document.getElementById("marcaCabecalho");
+        const descricaoProposta = document.getElementById("descricaoProposta");
+        const botoesProposta = document.querySelectorAll(".btn-proposta");
+        const painelInfo = document.getElementById("painelInfo");
+        const retalhos = document.querySelectorAll(".retalho-card");
+        const blocoPoster = document.getElementById("blocoPoster");
+        const btnVerPoster = document.getElementById("btnVerPoster");
+        const navItems = document.querySelectorAll(".nav-item");
+
+        const propostasIdentidade = {
+          "1": {
+            descricao: "<strong>Proposta 1 — O Ponto de Costura:</strong> tipografia serifada acolhedora em terracota com botão de marfim de quatro furos no «o» e ícone PWA com ponto de cruz em creme.",
+            aviso: "Proposta 1 aplicada: O Ponto de Costura (tipografia serifada com botão de marfim + ícone PWA de ponto de cruz).",
+            cabecalhoHtml: `
+              <h1 class="titulo-app titulo-serif" aria-label="Retalhos">
+                Retalh<svg width="17" height="17" viewBox="0 0 20 20" fill="none" style="display:inline-block; vertical-align:-2px; margin:0 0.5px;" aria-hidden="true">
+                  <circle cx="10" cy="10" r="8.5" fill="#fbf9f5" stroke="#b56547" stroke-width="2" />
+                  <circle cx="10" cy="10" r="5.6" stroke="#d8b5a6" stroke-width="1" />
+                  <circle cx="8.1" cy="8.1" r="1.05" fill="#b56547" />
+                  <circle cx="11.9" cy="8.1" r="1.05" fill="#b56547" />
+                  <circle cx="8.1" cy="11.9" r="1.05" fill="#b56547" />
+                  <circle cx="11.9" cy="11.9" r="1.05" fill="#b56547" />
+                </svg>s
+              </h1>
+            `
+          },
+          "2": {
+            descricao: "<strong>Proposta 2 — A Manta de Retalhos Geométrica:</strong> emblema quadrado de quatro triângulos (creme, pedra, terracota e azeitona suave) à esquerda do nome em grafite.",
+            aviso: "Proposta 2 aplicada: A Manta de Retalhos Geométrica (emblema de 4 triângulos cosidos + título em grafite).",
+            cabecalhoHtml: `
+              <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <rect x="1" y="1" width="34" height="34" rx="9" fill="#efe9df" stroke="#d8cfc1" stroke-width="1.2" />
+                <polygon points="3,3 33,3 18,18" fill="#e5ddd0" />
+                <polygon points="33,3 33,33 18,18" fill="#b56547" />
+                <polygon points="33,33 3,33 18,18" fill="#8b9a7e" />
+                <polygon points="3,33 3,3 18,18" fill="#d9a48d" />
+                <path d="M4 4 L32 32 M32 4 L4 32" stroke="#fbf9f5" stroke-width="1.1" stroke-dasharray="2.2 2" />
+              </svg>
+              <h1 class="titulo-app">Retalhos</h1>
+            `
+          },
+          "3": {
+            descricao: "<strong>Proposta 3 — O Retalho e o Mapa:</strong> emblema circular em terracota com silhueta de mapa em creme, retalho pespontado sobreposto e título em terracota.",
+            aviso: "Proposta 3 aplicada: O Retalho e o Mapa (emblema circular narrativo com mapa em creme e retalho pespontado).",
+            cabecalhoHtml: `
+              <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <circle cx="18" cy="18" r="17" fill="#b56547" />
+                <path d="M10.5 9 C14.5 7.5, 19 8.5, 22 11.5 C24.5 14.5, 23.5 19, 25 22.5 C22.5 26.5, 17.5 28, 13 26.5 C9.8 25, 9 20.5, 10.5 16.5 C11.5 13.5, 9 11.5, 10.5 9 Z" fill="#fbf9f5" fill-opacity="0.94" />
+                <rect x="14.5" y="13" width="9.8" height="8.2" rx="2" transform="rotate(-8 14.5 13)" fill="#d89074" stroke="#fbf9f5" stroke-width="1" />
+                <rect x="16" y="14.5" width="6.8" height="5.2" rx="1.2" transform="rotate(-8 16 14.5)" stroke="#fbf9f5" stroke-width="0.8" stroke-dasharray="1.5 1.3" />
+              </svg>
+              <h1 class="titulo-app titulo-terracota">Retalhos</h1>
+            `
+          }
+        };
+
+        function mostrarEstado(texto) {
+          if (!painelInfo) return;
+          painelInfo.textContent = texto;
+          painelInfo.classList.add("visivel");
+        }
+
+        function aplicarProposta(numero, anunciar) {
+          const proposta = propostasIdentidade[numero] || propostasIdentidade["1"];
+          if (marcaCabecalho) {
+            marcaCabecalho.innerHTML = proposta.cabecalhoHtml;
+          }
+          if (descricaoProposta) {
+            descricaoProposta.innerHTML = proposta.descricao;
+          }
+          botoesProposta.forEach((btn) => {
+            const selecionada = btn.dataset.proposta === numero;
+            btn.classList.toggle("ativa", selecionada);
+            btn.setAttribute("aria-pressed", String(selecionada));
+          });
+          if (anunciar) {
+            mostrarEstado(proposta.aviso);
+          }
+        }
+
+        botoesProposta.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            aplicarProposta(btn.dataset.proposta, true);
+          });
+        });
+
+        function limparDestaques() {
+          retalhos.forEach((cartao) => cartao.classList.remove("selecionado"));
+          if (blocoPoster) blocoPoster.classList.remove("destaque");
+        }
+
+        retalhos.forEach((cartao) => {
+          cartao.addEventListener("click", () => {
+            limparDestaques();
+            cartao.classList.add("selecionado");
+            mostrarEstado(cartao.dataset.detalhe || "Retalho selecionado.");
+          });
+
+          cartao.addEventListener("keydown", (evento) => {
+            if (evento.key === "Enter" || evento.key === " ") {
+              evento.preventDefault();
+              cartao.click();
+            }
+          });
+        });
+
+        if (btnVerPoster) {
+          btnVerPoster.addEventListener("click", () => {
+            limparDestaques();
+            if (blocoPoster) blocoPoster.classList.add("destaque");
+            mostrarEstado("Póster comemorativo · Pré-visualização pronta para impressão (5 retalhos colados, 1 por preencher).");
+          });
+        }
+
+        navItems.forEach((item) => {
+          item.addEventListener("click", () => {
+            navItems.forEach((nav) => nav.classList.remove("ativo"));
+            item.classList.add("ativo");
+            const separador = item.dataset.tab || item.textContent.trim();
+            mostrarEstado(`Separador ativo: ${separador}.`);
+          });
+        });
+
+        // Arranca com a Proposta 1 aplicada no cabeçalho da Variante 2
+        aplicarProposta("1", false);
+      } catch (erro) {
+        console.error("Erro ao iniciar a interface Retalhos:", erro);
+      }
+    })();
+  </script>
+</body>
+</html>
