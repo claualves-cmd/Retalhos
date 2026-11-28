@@ -154,17 +154,17 @@ header {
 }
 
 
-/* SELOS FOTOGRÁFICOS */
 .retalhos-photo-icon {
-  background:white !important;
+  background:transparent !important;
   border:0 !important;
 }
 
 .photo-marker {
-  position:absolute;
-  box-sizing:border-box;
+  position:relative;
+  display:flex;
   width:24px;
-  height:32px;
+  height:24px;
+  box-sizing:border-box;
   overflow:hidden;
   border:2px solid #FFFFFF;
   border-radius:1px;
@@ -172,6 +172,17 @@ header {
   margin:0;
   background:transparent;
   box-shadow:0 1px 4px #15271d55;
+}
+
+.photo-marker img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  margin:0;
+  padding:0;
+  border:0;
 }
 
 .photo-marker img {
@@ -811,8 +822,8 @@ input[type=text],input[type=date] {
 
       return L.divIcon({
         className:'retalhos-photo-icon',
-        iconSize:[24,32],
-        iconAnchor:[12,16],
+        iconSize:[24,24],
+        iconAnchor:[12,12],
         html:'<div class="photo-marker"></div>'
       });
     }
@@ -822,8 +833,8 @@ input[type=text],input[type=date] {
 
     return L.divIcon({
       className:'retalhos-photo-icon',
-      iconSize:[24,32],
-      iconAnchor:[12,16],
+      iconSize:[24,24],
+      iconAnchor:[12,12],
       html:
         '<div class="photo-marker">' +
         '<img src="' + url + '" alt="">' +
