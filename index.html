@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#DCE8D9">
 <meta name="description" content="Retalhos — O mundo feito de memórias">
 <title>Retalhos — O mundo feito de memórias</title>
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
@@ -152,7 +153,6 @@ header {
   border:0;
 }
 
-
 /* SELOS FOTOGRÁFICOS — 4:3 VERTICAL */
 .photo-marker {
   width:24px;
@@ -165,16 +165,6 @@ header {
   box-shadow:0 1px 3px #15271d40;
   transform:none;
 }
-
-.photo-marker img {
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  display:block;
-  margin:0;
-  padding:0;
-}
-
 
 .photo-marker img {
   width:100%;
@@ -1399,5 +1389,18 @@ input[type=text],input[type=date] {
 
 })();
 </script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(error => console.error(
+        "Erro ao registar a aplicação:",
+        error
+      ));
+  });
+}
+</script>
+
 </body>
 </html>
