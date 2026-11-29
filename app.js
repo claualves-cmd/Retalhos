@@ -1,15 +1,15 @@
 (() => {
   const $ = id => document.getElementById(id);
-  let map, db, memories=[], pending=[], selectedLatLng=null, selectedPlaceId=null;
-  let choosingOnMap=false, assigningOnMap=false, previewUrl=null, galleryUrls=[], markerUrls=[], searchTimer=null;
-  let captureSource="gallery", cameraPosition=null, cameraPlace="", cameraPlaceId=null;
-  let viewerItems=[], viewerIndex=0, viewerUrl=null, currentPlaceKey=null;
+ let map, db, memories=[], pending=[], selectedLatLng=null, selectedPlaceId=null;
+let choosingOnMap=false, assigningOnMap=false, previewUrl=null, galleryUrls=[], markerUrls=[], searchTimer=null;
+let captureSource="gallery", cameraPosition=null, cameraPlace="", cameraPlaceId=null;
+let viewerItems=[], viewerIndex=0, viewerUrl=null, currentPlaceKey=null;
 
-  let cameraStream=null;
-  let cameraOverlay=null;
-  let cameraBusy=false;
-  let cameraSessionCount=0;
-  let cameraGpsPromise=null;
+let cameraStream=null;
+let cameraOverlay=null;
+let cameraBusy=false;
+let cameraSessionCount=0;
+let cameraGpsPromise=null;
   const DB_NAME='retalhos-memorias-v1', STORE='memories';
   let explorePeriod='all', municipalityCatalogPromise=null, municipalityCatalog=[], geoEnrichmentPromise=null, geoProgress='';
 
@@ -645,7 +645,7 @@ async function checkDuplicatePhoto(blob) {
     const query=$('place').value.trim();
     selectedLatLng=null;
     selectedPlaceId=null;
-    clearTimeout(searchTimer);
+        clearTimeout(searchTimer);
 
     if(activeSearchController) {
       activeSearchController.abort();
@@ -1244,7 +1244,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
   function isAzores(p){return p.lat>=36.7&&p.lat<=40&&p.lng>=-32&&p.lng<=-24}
   function isMadeira(p){return p.lat>=32&&p.lat<=33.5&&p.lng>=-17.5&&p.lng<=-15.5}
   function isPortugalPosition(p){return (p.lat>=36.8&&p.lat<=42.3&&p.lng>=-9.8&&p.lng<=-6)||(isAzores(p)||isMadeira(p))}
-  function municipalityRegion(municipality,district,position){
+    function municipalityRegion(municipality,district,position){
     if(position&&isAzores(position)) return 'Região Autónoma dos Açores';
     if(position&&isMadeira(position)) return 'Região Autónoma da Madeira';
     const m=territoryName(municipality),d=territoryName(district);
@@ -1884,4 +1884,3 @@ window.addEventListener('pagehide',stopContinuousCamera);
     }
   })();
 })();
-```[cite: 2]
