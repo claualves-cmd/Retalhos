@@ -263,7 +263,6 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 
     const results=[];
 
-    // Resultados Photon
     if(requests[0].status==='fulfilled') {
       const features=requests[0].value.features||[];
 
@@ -294,7 +293,6 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       });
     }
 
-    // Resultados Nominatim: preferir sempre o nome próprio do local.
     if(requests[1].status==='fulfilled') {
       requests[1].value.forEach(item=>{
         const a=item.address||{};
@@ -328,7 +326,6 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       });
     }
 
-    // Remover duplicados vindos das duas fontes.
     const unique=[];
     const seen=new Set();
 
@@ -343,7 +340,6 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       unique.push(place);
     });
 
-    // Dar prioridade a monumentos, atrações, praias, parques e locais turísticos.
     const priority=/monument|attraction|tourism|museum|beach|lake|viewpoint|castle|church|waterfall|park|historic|natural|leisure/i;
 
     unique.sort((a,b)=>
@@ -554,6 +550,7 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
         '<label class="field" for="assignPlace">Local das fotografias selecionadas</label>'+
         '<input id="assignPlace" type="text" placeholder="Ex.: Lamego, Praia das Maçãs…">'+
         '<div id="assignSuggestions" class="suggestions"></div>'+
+        '<button class="secondary" id="selectAllUnlocated">Selecionar todas</button>'+
         '<button class="secondary" id="assignMap">Escolher local no mapa</button>'+
         '<button class="primary" id="assignSelected">Associar fotografias selecionadas</button></div>'+
         '<div class="photo-grid">'+items.map(memory=>
@@ -577,6 +574,13 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       };
     });
     if(!items.length) return;
+
+    $('selectAllUnlocated').onclick=()=>{
+      const checks=[...$('panelContent').querySelectorAll('[data-unlocated-check]')];
+      const allSelected=checks.length>0&&checks.every(input=>input.checked);
+      checks.forEach(input=>{input.checked=!allSelected});
+      $('selectAllUnlocated').textContent=allSelected?'Selecionar todas':'Desmarcar todas';
+    };
 
     // Pesquisa de locais na pasta Sem localização.
     const field=$('assignPlace');
@@ -697,9 +701,7 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
   $('addBtn').onclick=openAddChoice;
   $('firstAdd').onclick=openAddChoice;
   $('closeAddChoice').onclick=()=>$('addChoice').classList.remove('open');
-  $('addFromGallery').onclick=()=>{
-    $('addChoice').classList.remove('open'); openModal('gallery'); $('fileInput').click();
-  };
+  $('addFromGallery').onclick=()=>{ $('addChoice').classList.remove('open'); openModal('gallery'); $('fileInput').click(); };
   $('addFromCamera').onclick=()=>{
     $('addChoice').classList.remove('open'); $('cameraInput').value=''; $('cameraInput').click();
   };
@@ -822,7 +824,7 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
     try {
       const gps=await exifr.gps(pending[0]);
       if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude)) {
-        selectedLatLng={lat:gps.latitude,lng:gps.longitude};gpsFound=true;
+        gpsFound=true;
       }
     } catch(error) {}
     if(source==='camera') {
@@ -844,7 +846,7 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       $('modal').classList.add('open');
       if(pending.length>1) $('locationNote').textContent='Cada fotografia com GPS será localizada individualmente. As restantes ficam por localizar, a menos que escolhas um local.';
       else if(gpsFound) $('locationNote').textContent='Encontrámos coordenadas GPS nesta fotografia.';
-      else $('locationNote').textContent='Esta fotografia não tem GPS. Ficará na pasta “Sem localização ou a localizar”.';
+      else $('locationNote').textContent='Esta fotografia não tem GPS. Se escolheres um local, será associada a esse local; caso contrário ficará na pasta “Sem localização ou a localizar”.';
     }
     toast(pending.length+' fotografia'+(pending.length===1?' selecionada.':'s selecionadas.'));
   }
@@ -885,12 +887,28 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 
     for(const file of pending) {
       let position=null;
+      let positionSource='none';
+
+      // Primeiro: GPS original desta fotografia.
       try {
         const gps=await exifr.gps(file);
-        if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude))
+        if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude)) {
           position={lat:gps.latitude,lng:gps.longitude};
+          positionSource='exif';
+        }
       } catch(error) {}
-      if(!position&&captureSource==='camera'&&cameraPosition) position=cameraPosition;
+
+      // Segundo: localização obtida pela câmara.
+      if(!position&&captureSource==='camera'&&cameraPosition) {
+        position=cameraPosition;
+        positionSource='camera';
+      }
+
+      // Terceiro: local escolhido manualmente para as fotografias da galeria.
+      if(!position&&captureSource==='gallery'&&selectedLatLng) {
+        position={lat:selectedLatLng.lat,lng:selectedLatLng.lng};
+        positionSource='selected';
+      }
 
       const metadata=await getPhotoMetadata(file);
       const exifTimestamp=exifDateToTimestamp(metadata.DateTimeOriginal||metadata.CreateDate);
@@ -898,19 +916,36 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 
       const record={
         blob:file,
-        place:position?(captureSource==='camera'?(cameraPlace||'Localização atual'):(typedPlace||'Lugar por identificar')):'Sem localização ou a localizar',
-        placeId:position?(captureSource==='camera'?cameraPlaceId:selectedPlaceId):null,
+        place:position
+          ? (positionSource==='camera'
+              ? (cameraPlace||'Localização atual')
+              : (typedPlace||'Lugar por identificar'))
+          : 'Sem localização ou a localizar',
+        placeId:positionSource==='camera'
+          ? cameraPlaceId
+          : (positionSource==='selected'?selectedPlaceId:null),
         createdAt:Date.now(),
         captureDate,
         name:file.name
       };
-      if(position) {record.lat=position.lat;record.lng=position.lng;lastPosition=position}
+
+      if(position) {
+        record.lat=position.lat;
+        record.lng=position.lng;
+        lastPosition=position;
+      }
+
       await putMemory(record);
       saved++;
     }
 
-    closeModal();captureSource='gallery';cameraPosition=null;cameraPlace='';cameraPlaceId=null;
-    memories=await allMemories();drawMemories();
+    closeModal();
+    captureSource='gallery';
+    cameraPosition=null;
+    cameraPlace='';
+    cameraPlaceId=null;
+    memories=await allMemories();
+    drawMemories();
     toast(saved+(saved===1?' memória guardada.':' memórias guardadas.'));
     if(lastPosition) map.setView([lastPosition.lat,lastPosition.lng],13);
   };
