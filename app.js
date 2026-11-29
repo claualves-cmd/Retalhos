@@ -1104,7 +1104,7 @@
 
     $('cancelProfile').onclick = renderProfilePanel;
   }
-  function showPanel(tab) {
+   function showPanel(tab) {
     $('map-wrap').style.display='none';
     $('panel').classList.add('open');
 
@@ -1153,6 +1153,108 @@
     } else if(tab==='explore') {
 
       renderExplorePanel();
+
+    } else if(tab==='profile') {
+
+      let profile={};
+      try {
+        profile=JSON.parse(localStorage.getItem('retalhos-profile')||'{}');
+      } catch(error) {
+        profile={};
+      }
+
+      const places=groupedPlaces();
+      const municipalities=[...new Set(memories.map(memoryMunicipality).filter(Boolean))];
+      const countries=[...new Set(memories.map(memory=>{
+        if(memory.countryName||memory.country) return memory.countryName||memory.country;
+        const position=memoryPosition(memory);
+        return position&&isPortugalPosition(position)?'Portugal':'';
+      }).filter(Boolean))];
+
+      const photo=profile.photo||'';
+
+      $('panelContent').innerHTML=
+        '<div class="profile-page">'+
+          '<div class="profile-identity">'+
+            '<div class="profile-avatar" id="profileAvatar">'+
+              (photo?'<img src="'+photo+'" alt="Fotografia de perfil">':'<span>R</span>')+
+            '</div>'+
+            '<h2>'+(escapeHtml(profile.name)||'O meu perfil')+'</h2>'+
+            '<p>'+(escapeHtml(profile.bio)||'As minhas viagens, os meus lugares e as minhas memórias.')+'</p>'+
+          '</div>'+
+
+          '<div class="profile-stats">'+
+            '<div class="profile-stat"><strong>'+memories.length+'</strong><span>Memórias</span></div>'+
+            '<div class="profile-stat"><strong>'+places.length+'</strong><span>Lugares</span></div>'+
+            '<div class="profile-stat"><strong>'+municipalities.length+'</strong><span>Concelhos</span></div>'+
+            '<div class="profile-stat"><strong>'+countries.length+'</strong><span>Países</span></div>'+
+          '</div>'+
+
+          '<div class="profile-edit">'+
+            '<h3>Personalizar perfil</h3>'+
+            '<label for="profileName">O teu nome</label>'+
+            '<input id="profileName" type="text" maxlength="60" placeholder="Como te chamam?" value="'+escapeHtml(profile.name||'')+'">'+
+            '<label for="profileBio">Uma pequena apresentação</label>'+
+            '<textarea id="profileBio" maxlength="220" rows="3" placeholder="Conta um pouco sobre ti...">'+escapeHtml(profile.bio||'')+'</textarea>'+
+            '<label for="profilePhoto">Fotografia de perfil</label>'+
+            '<input id="profilePhoto" type="file" accept="image/*">'+
+            '<button type="button" id="saveProfile" class="profile-save">Guardar perfil</button>'+
+            '<p class="profile-note" id="profileNote"></p>'+
+          '</div>'+
+
+          '<div class="profile-about">'+
+            '<strong>Retalhos</strong>'+
+            '<p>O mundo feito de memórias.</p>'+
+            '<span>Cada lugar guarda uma história. Cada fotografia é um retalho da nossa vida.</span>'+
+          '</div>'+
+        '</div>';
+
+      let profilePhoto=photo;
+
+      $('profilePhoto').onchange=event=>{
+        const file=event.target.files&&event.target.files[0];
+        if(!file) return;
+
+        if(!file.type.startsWith('image/')) {
+          $('profileNote').textContent='Escolhe uma imagem válida.';
+          return;
+        }
+
+        const reader=new FileReader();
+        reader.onload=()=>{
+          const image=new Image();
+          image.onload=()=>{
+            const canvas=document.createElement('canvas');
+            const scale=Math.min(1,600/Math.max(image.width,image.height));
+            canvas.width=Math.round(image.width*scale);
+            canvas.height=Math.round(image.height*scale);
+            const context=canvas.getContext('2d');
+            context.drawImage(image,0,0,canvas.width,canvas.height);
+            profilePhoto=canvas.toDataURL('image/jpeg',0.78);
+            $('profileAvatar').innerHTML='<img src="'+profilePhoto+'" alt="Fotografia de perfil">';
+            $('profileNote').textContent='Fotografia selecionada. Guarda o perfil para confirmar.';
+          };
+          image.src=reader.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      $('saveProfile').onclick=()=>{
+        const updated={
+          name:$('profileName').value.trim(),
+          bio:$('profileBio').value.trim(),
+          photo:profilePhoto
+        };
+
+        try {
+          localStorage.setItem('retalhos-profile',JSON.stringify(updated));
+          $('profileNote').textContent='Perfil guardado neste dispositivo.';
+          $('panelContent').querySelector('.profile-identity h2').textContent=updated.name||'O meu perfil';
+          $('panelContent').querySelector('.profile-identity p').textContent=updated.bio||'As minhas viagens, os meus lugares e as minhas memórias.';
+        } catch(error) {
+          $('profileNote').textContent='Não foi possível guardar. Experimenta uma fotografia mais pequena.';
+        }
+      };
 
     } else if(tab==='shop') {
 
