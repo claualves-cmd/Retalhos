@@ -432,7 +432,10 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 
   function initMap() {
     map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([39.55,-8.0],6);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{x}/{y}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
+    L.tileLL.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+  maxZoom:19,
+  attribution:'Tiles © Esri'
+}).addTo(map);ayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{x}/{y}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
     map.on('click',event=>{
       if(assigningOnMap) {
         selectedLatLng=event.latlng; selectedPlaceId=null; assigningOnMap=false;
