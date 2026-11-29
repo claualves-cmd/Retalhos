@@ -189,7 +189,7 @@ let cameraGpsPromise=null;
 async function photoFingerprint(blob) {
   if(!blob || !(blob instanceof Blob)) return null;
 
-  if(!crypto.subtle) return null;
+  if(!globalThis.crypto?.subtle) return null;
 
   const buffer=await blob.arrayBuffer();
   const hash=await crypto.subtle.digest('SHA-256',buffer);
@@ -580,9 +580,8 @@ async function checkDuplicatePhoto(blob) {
   $('closeAddChoice').onclick=()=>$('addChoice').classList.remove('open');
   $('addFromGallery').onclick=()=>{ $('addChoice').classList.remove('open'); openModal('gallery'); $('fileInput').click(); };
   $('addFromCamera').onclick=()=>{
-  $('addChoice').classList.remove('open');
-  startContinuousCamera();
-  };
+    $('addChoice').classList.remove('open');
+    startContinuousCamera();
   };
   $('choosePhoto').onclick=()=>$('fileInput').click();
   $('cancel').onclick=closeModal;
@@ -599,7 +598,7 @@ async function checkDuplicatePhoto(blob) {
     const query=$('place').value.trim();
     selectedLatLng=null;
     selectedPlaceId=null;
-    clearTimeout(searchTimer);
+        clearTimeout(searchTimer);
 
     if(activeSearchController) {
       activeSearchController.abort();
@@ -915,6 +914,12 @@ async function startContinuousCamera() {
       audio:false
     });
 
+    if(!cameraOverlay) {
+      cameraStream.getTracks().forEach(track=>track.stop());
+      cameraStream=null;
+      return;
+    }
+
     const video=$('retalhosCameraVideo');
     video.srcObject=cameraStream;
 
@@ -1081,20 +1086,33 @@ function stopContinuousCamera() {
 }
 
 window.addEventListener('pagehide',stopContinuousCamera);
-  $('save').onclick=async()=>{
-    if(!pending.length) {toast('Escolhe primeiro uma fotografia.');return}
-    const typedPlace=$('place').value.trim();
 
-    const manualDate=$('captureDate').value?new Date($('captureDate').value+'T12:00:00').getTime():Date.now();
+  $('save').onclick=async()=>{
+    if(!pending.length) {
+      toast('Escolhe primeiro uma fotografia.');
+      return;
+    }
+
+    const typedPlace=$('place').value.trim();
+    const manualDate=$('captureDate').value
+      ? new Date($('captureDate').value+'T12:00:00').getTime()
+      : Date.now();
+
+    let saved=0;
+    let duplicates=0;
+    let lastPosition=null;
 
     for(const file of pending) {
-      let position=null;
-      let positionSource='none';
       const duplicate=await checkDuplicatePhoto(file);
 
       if(duplicate.duplicate) {
+        duplicates++;
         continue;
       }
+
+      let position=null;
+      let positionSource='none';
+
       try {
         const gps=await exifr.gps(file);
         if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude)) {
@@ -1129,7 +1147,8 @@ window.addEventListener('pagehide',stopContinuousCamera);
           : (positionSource==='selected'?selectedPlaceId:null),
         createdAt:Date.now(),
         captureDate,
-        name:file.name
+        name:file.name,
+        fingerprint:duplicate.fingerprint
       };
 
       if(position) {
@@ -1138,7 +1157,8 @@ window.addEventListener('pagehide',stopContinuousCamera);
         lastPosition=position;
       }
 
-      await putMemory(record);
+      const id=await putMemory(record);
+      memories.push({...record,id});
       saved++;
     }
 
@@ -1151,10 +1171,19 @@ window.addEventListener('pagehide',stopContinuousCamera);
     geoEnrichmentPromise=null;
     geoProgress='';
     drawMemories();
-    toast(saved+(saved===1?' memória guardada.':' memórias guardadas.'));
+
     if(lastPosition) map.setView([lastPosition.lat,lastPosition.lng],13);
+
+    if(saved&&duplicates) {
+      toast(saved+' '+(saved===1?'memória guardada':'memórias guardadas')+' · '+duplicates+' repetida'+(duplicates===1?' ignorada.':'s ignoradas.'));
+    } else if(duplicates) {
+      toast(duplicates===1?'Esta fotografia já estava nas tuas Memórias.':duplicates+' fotografias repetidas foram ignoradas.');
+    } else {
+      toast(saved+(saved===1?' memória guardada.':' memórias guardadas.'));
+    }
   };
-    /* Territórios oficiais: NUTS 2024 e CAOP */
+
+  /* Territórios oficiais: NUTS 2024 e CAOP */
   const NUTS_REGIONS=['Norte','Centro','Oeste e Vale do Tejo','Grande Lisboa','Península de Setúbal','Alentejo','Algarve','Região Autónoma dos Açores','Região Autónoma da Madeira'];
   const DISTRICTS=['Aveiro','Beja','Braga','Bragança','Castelo Branco','Coimbra','Évora','Faro','Guarda','Leiria','Lisboa','Portalegre','Porto','Santarém','Setúbal','Viana do Castelo','Vila Real','Viseu'];
   const AUTONOMOUS=['Região Autónoma dos Açores','Região Autónoma da Madeira'];
@@ -1168,8 +1197,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
   function isAzores(p){return p.lat>=36.7&&p.lat<=40&&p.lng>=-32&&p.lng<=-24}
   function isMadeira(p){return p.lat>=32&&p.lat<=33.5&&p.lng>=-17.5&&p.lng<=-15.5}
   function isPortugalPosition(p){return (p.lat>=36.8&&p.lat<=42.3&&p.lng>=-9.8&&p.lng<=-6)||(isAzores(p)||isMadeira(p))}
-
-  function municipalityRegion(municipality,district,position){
+    function municipalityRegion(municipality,district,position){
     if(position&&isAzores(position)) return 'Região Autónoma dos Açores';
     if(position&&isMadeira(position)) return 'Região Autónoma da Madeira';
     const m=territoryName(municipality),d=territoryName(district);
