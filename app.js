@@ -896,7 +896,27 @@
       return false;
     }
   }
+function saveProfileData(data) {
+  try {
+    localStorage.setItem('retalhos-profile-v1', JSON.stringify(data));
+    return true;
+  } catch (error) {
+    toast('Não foi possível guardar. A fotografia poderá ser demasiado grande.');
+    return false;
+  }
+} // É AQUI QUE COMEÇA O NOVO CÓDIGO
 
+function updateProfileButton() {
+  const button = $('profileBtn');
+  if (!button) return;
+
+  const profile = getProfileData();
+  const photo = profile.photo || '';
+
+  button.innerHTML = photo
+    ? `<img src="${escapeHtml(photo)}" alt="Perfil">`
+    : 'R';
+}
   function profileStatistics() {
     const places = groupedPlaces();
 
