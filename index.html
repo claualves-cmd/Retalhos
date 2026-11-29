@@ -236,124 +236,122 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
     return String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   }
 
- 
-function normalizePlace(value) {
-  return String(value || 'Lugar por identificar').trim().toLocaleLowerCase('pt-PT')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
-
-async function searchPlaces(query, signal) {
-  const q = String(query || '').trim();
-  if (q.length < 2) return [];
-
-  const photonUrl =
-    'https://photon.komoot.io/api/?lang=pt&limit=12&q=' +
-    encodeURIComponent(q);
-
-  const nominatimUrl =
-    'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&extratags=1&limit=12&accept-language=pt-PT&q=' +
-    encodeURIComponent(q);
-
-  const requests = await Promise.allSettled([
-    fetch(photonUrl, { signal }).then(r => {
-      if (!r.ok) throw new Error('Erro Photon');
-      return r.json();
-    }),
-    fetch(nominatimUrl, { signal }).then(r => {
-      if (!r.ok) throw new Error('Erro Nominatim');
-      return r.json();
-    })
-  ]);
-
-  const results = [];
-
-  if (requests[0].status === 'fulfilled') {
-    const features = requests[0].value.features || [];
-
-    features.forEach(feature => {
-      const p = feature.properties || {};
-      const coords = feature.geometry?.coordinates || [];
-      if (coords.length < 2) return;
-
-      const name = p.name || p.locality || p.city || p.county;
-      if (!name) return;
-
-      const context = [
-        p.locality && p.locality !== name ? p.locality : '',
-        p.city && p.city !== name ? p.city : '',
-        p.county && p.county !== name ? p.county : '',
-        p.state,
-        p.country
-      ].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ');
-
-      results.push({
-        name,
-        context,
-        lat: Number(coords[1]),
-        lng: Number(coords[0]),
-        placeId: p.osm_type && p.osm_id
-          ? p.osm_type + '-' + p.osm_id
-          : '',
-        category: p.osm_key || p.type || ''
-      });
-    });
+  function normalizePlace(value) {
+    return String(value || 'Lugar por identificar').trim().toLocaleLowerCase('pt-PT')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
 
-  if (requests[1].status === 'fulfilled') {
-    requests[1].value.forEach(item => {
-      const a = item.address || {};
-      const name = item.name ||
-        item.namedetails?.name ||
-        item.display_name?.split(',')[0];
+  // Pesquisa conjunta: Photon e Nominatim.
+  // Assim, procuramos localidades e também pontos de interesse concretos.
+  async function searchPlaces(query, signal) {
+    const q=String(query||'').trim();
+    if(q.length<2) return [];
 
-      if (!name || !item.lat || !item.lon) return;
+    const photonUrl='https://photon.komoot.io/api/?lang=pt&limit=15&q='+encodeURIComponent(q);
+    const nominatimUrl='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&extratags=1&limit=15&accept-language=pt-PT&q='+encodeURIComponent(q);
 
-      const context = [
-        a.village || a.hamlet || a.suburb || a.neighbourhood,
-        a.town || a.city || a.municipality,
-        a.county,
-        a.state,
-        a.country
-      ].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i)
-       .filter(v => normalizePlace(v) !== normalizePlace(name))
-       .join(', ');
+    const requests=await Promise.allSettled([
+      fetch(photonUrl,{signal}).then(response=>{
+        if(!response.ok) throw new Error('Erro Photon');
+        return response.json();
+      }),
+      fetch(nominatimUrl,{signal}).then(response=>{
+        if(!response.ok) throw new Error('Erro Nominatim');
+        return response.json();
+      })
+    ]);
 
-      results.push({
-        name,
-        context,
-        lat: Number(item.lat),
-        lng: Number(item.lon),
-        placeId: item.osm_type && item.osm_id
-          ? item.osm_type + '-' + item.osm_id
-          : '',
-        category: item.type || item.category || ''
+    const results=[];
+
+    // Resultados Photon
+    if(requests[0].status==='fulfilled') {
+      const features=requests[0].value.features||[];
+
+      features.forEach(feature=>{
+        const p=feature.properties||{};
+        const coords=feature.geometry?.coordinates||[];
+        if(coords.length<2) return;
+
+        const name=p.name||p.locality||p.city||p.county;
+        if(!name) return;
+
+        const context=[
+          p.locality && p.locality!==name ? p.locality : '',
+          p.city && p.city!==name ? p.city : '',
+          p.county && p.county!==name ? p.county : '',
+          p.state,
+          p.country
+        ].filter(Boolean).filter((value,index,array)=>array.indexOf(value)===index).join(', ');
+
+        results.push({
+          name,
+          context,
+          lat:Number(coords[1]),
+          lng:Number(coords[0]),
+          placeId:p.osm_type&&p.osm_id ? p.osm_type+'-'+p.osm_id : '',
+          category:p.osm_key||p.type||''
+        });
       });
+    }
+
+    // Resultados Nominatim: preferir sempre o nome próprio do local.
+    if(requests[1].status==='fulfilled') {
+      requests[1].value.forEach(item=>{
+        const a=item.address||{};
+        const name=item.name||item.namedetails?.name||item.display_name?.split(',')[0];
+
+        if(!name||item.lat===undefined||item.lon===undefined) return;
+
+        const lat=Number(item.lat);
+        const lng=Number(item.lon);
+        if(!Number.isFinite(lat)||!Number.isFinite(lng)) return;
+
+        const context=[
+          a.village||a.hamlet||a.suburb||a.neighbourhood,
+          a.town||a.city||a.municipality,
+          a.county,
+          a.state,
+          a.country
+        ].filter(Boolean)
+         .filter((value,index,array)=>array.indexOf(value)===index)
+         .filter(value=>normalizePlace(value)!==normalizePlace(name))
+         .join(', ');
+
+        results.push({
+          name,
+          context,
+          lat,
+          lng,
+          placeId:item.osm_type&&item.osm_id ? item.osm_type+'-'+item.osm_id : '',
+          category:item.type||item.category||''
+        });
+      });
+    }
+
+    // Remover duplicados vindos das duas fontes.
+    const unique=[];
+    const seen=new Set();
+
+    results.forEach(place=>{
+      const key=place.placeId||
+        normalizePlace(place.name)+'-'+
+        place.lat.toFixed(4)+'-'+
+        place.lng.toFixed(4);
+
+      if(seen.has(key)) return;
+      seen.add(key);
+      unique.push(place);
     });
+
+    // Dar prioridade a monumentos, atrações, praias, parques e locais turísticos.
+    const priority=/monument|attraction|tourism|museum|beach|lake|viewpoint|castle|church|waterfall|park|historic|natural|leisure/i;
+
+    unique.sort((a,b)=>
+      Number(priority.test(b.category))-Number(priority.test(a.category))
+    );
+
+    return unique.slice(0,20);
   }
-
-  const unique = [];
-  const seen = new Set();
-
-  results.forEach(place => {
-    const key = place.placeId ||
-      normalizePlace(place.name) + '-' +
-      place.lat.toFixed(3) + '-' + place.lng.toFixed(3);
-
-    if (seen.has(key)) return;
-    seen.add(key);
-    unique.push(place);
-  });
-
-  const priority = /monument|attraction|tourism|museum|beach|lake|viewpoint|castle|church|waterfall|park/i;
-
-  unique.sort((a, b) =>
-    Number(priority.test(b.category)) -
-    Number(priority.test(a.category))
-  );
-
-  return unique.slice(0, 14);
-}
-
 
   function groupKey(memory) {
     return memory.placeId ? 'osm:'+memory.placeId : 'name:'+normalizePlace(memory.place);
@@ -373,7 +371,8 @@ async function searchPlaces(query, signal) {
     if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180) return null;
     return {lat,lng};
   }
-    function groupedPlaces() {
+
+  function groupedPlaces() {
     const groups=new Map();
     memories.forEach(memory=>{
       if(!memoryPosition(memory)) return;
@@ -425,7 +424,7 @@ async function searchPlaces(query, signal) {
 
   function initMap() {
     map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([39.55,-8.0],6);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{x}/{y}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
     map.on('click',event=>{
       if(assigningOnMap) {
         selectedLatLng=event.latlng; selectedPlaceId=null; assigningOnMap=false;
@@ -579,33 +578,77 @@ async function searchPlaces(query, signal) {
     });
     if(!items.length) return;
 
+    // Pesquisa de locais na pasta Sem localização.
     const field=$('assignPlace');
     let timer=null;
+    let assignSearchController=null;
+
     field.addEventListener('input',()=>{
       delete field.dataset.mapName;
-      selectedLatLng=null; selectedPlaceId=null;
+      selectedLatLng=null;
+      selectedPlaceId=null;
       clearTimeout(timer);
-      const query=field.value.trim(),box=$('assignSuggestions');
-      if(query.length<3) {box.style.display='none';return}
+
+      if(assignSearchController) {
+        assignSearchController.abort();
+        assignSearchController=null;
+      }
+
+      const query=field.value.trim();
+      const box=$('assignSuggestions');
+
+      if(query.length<3) {
+        box.style.display='none';
+        box.innerHTML='';
+        return;
+      }
+
       timer=setTimeout(async()=>{
+        const searchedText=query;
+        const controller=new AbortController();
+        assignSearchController=controller;
+
+        box.innerHTML='<button type="button" disabled>A procurar locais…</button>';
+        box.style.display='block';
+
         try {
-          const response=await fetch('https://photon.komoot.io/api/?lang=pt&limit=7&q='+encodeURIComponent(query));
-          const data=await response.json(); box.innerHTML='';
-          (data.features||[]).forEach(feature=>{
-            const p=feature.properties||{},coords=feature.geometry.coordinates;
-            const name=p.name||p.locality||p.city||p.county||query;
-            const context=[p.city,p.county,p.state].filter(Boolean).join(', ');
-            const button=document.createElement('button'); button.type='button';
-            button.textContent=context?name+' · '+context:name;
+          const results=await searchPlaces(searchedText,controller.signal);
+
+          if(field.value.trim()!==searchedText) return;
+
+          box.innerHTML='';
+
+          if(!results.length) {
+            box.innerHTML='<button type="button" disabled>Não encontrámos esse local. Experimenta outra pesquisa.</button>';
+            box.style.display='block';
+            return;
+          }
+
+          results.forEach(result=>{
+            const button=document.createElement('button');
+            button.type='button';
+            button.textContent=result.context
+              ? result.name+' · '+result.context
+              : result.name;
+
             button.onclick=()=>{
-              field.value=name; selectedLatLng={lat:Number(coords[1]),lng:Number(coords[0])};
-              selectedPlaceId=p.osm_id?String(p.osm_type||'place')+'-'+p.osm_id:null;
-              box.style.display='none'; field.dataset.mapName='0';
+              field.value=result.name;
+              selectedLatLng={lat:result.lat,lng:result.lng};
+              selectedPlaceId=result.placeId||null;
+              field.dataset.mapName='0';
+              box.style.display='none';
             };
+
             box.appendChild(button);
           });
-          box.style.display=box.children.length?'block':'none';
-        } catch(error) {box.style.display='none';toast('Não foi possível pesquisar o local.')}
+
+          box.style.display='block';
+
+        } catch(error) {
+          if(error.name==='AbortError') return;
+          box.style.display='none';
+          toast('Não foi possível pesquisar o local.');
+        }
       },650);
     });
 
@@ -630,7 +673,8 @@ async function searchPlaces(query, signal) {
       showPanel('memories');
     };
   }
-    function localToday() {
+
+  function localToday() {
     const now=new Date();
     return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   }
@@ -668,57 +712,83 @@ async function searchPlaces(query, signal) {
     toast('Toca no mapa no local pretendido.');
   };
 
+  // Pesquisa de locais no formulário de novas fotografias.
   let activeSearchController=null;
+
   $('place').addEventListener('input',()=>{
     const query=$('place').value.trim();
-    selectedPlaceId=null; clearTimeout(searchTimer);
-    if(activeSearchController) {activeSearchController.abort();activeSearchController=null}
+
+    selectedLatLng=null;
+    selectedPlaceId=null;
+
+    clearTimeout(searchTimer);
+
+    if(activeSearchController) {
+      activeSearchController.abort();
+      activeSearchController=null;
+    }
+
     const box=$('placeSuggestions');
-    if(query.length<3) {box.style.display='none';box.innerHTML='';return}
+
+    if(query.length<3) {
+      box.style.display='none';
+      box.innerHTML='';
+      return;
+    }
+
     searchTimer=setTimeout(async()=>{
-      const searchedText=query,controller=new AbortController();activeSearchController=controller;
-      box.innerHTML='<button type="button" disabled>A procurar locais…</button>';box.style.display='block';
+      const searchedText=query;
+      const controller=new AbortController();
+      activeSearchController=controller;
+
+      box.innerHTML='<button type="button" disabled>A procurar locais…</button>';
+      box.style.display='block';
+
       try {
-        let results=[];
-        try {
-          const response=await fetch('https://photon.komoot.io/api/?lang=pt&limit=7&q='+encodeURIComponent(searchedText),{signal:controller.signal});
-          if(response.ok) {
-            const data=await response.json();
-            results=(data.features||[]).map(feature=>{
-              const p=feature.properties||{},c=feature.geometry?.coordinates;
-              if(!c||c.length<2) return null;
-              return {name:p.name||p.locality||p.city||p.county||searchedText,context:[p.city,p.county,p.state,p.country].filter(Boolean),lat:Number(c[1]),lng:Number(c[0]),placeId:p.osm_id?String(p.osm_type||'place')+'-'+String(p.osm_id):null};
-            }).filter(Boolean);
-          }
-        } catch(error) {if(error.name==='AbortError') return}
-        if(!results.length) {
-          const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=7&accept-language=pt-PT&q='+encodeURIComponent(searchedText);
-          const response=await fetch(url,{signal:controller.signal});
-          if(response.ok) {
-            const data=await response.json();
-            results=data.map(item=>{
-              const a=item.address||{};
-              return {name:a.village||a.town||a.city||a.hamlet||a.suburb||a.neighbourhood||item.name||searchedText,context:[a.city||a.town||a.municipality,a.county||a.state_district,a.state,a.country].filter(Boolean),lat:Number(item.lat),lng:Number(item.lon),placeId:item.osm_id?String(item.osm_type||'place')+'-'+String(item.osm_id):null};
-            }).filter(item=>Number.isFinite(item.lat)&&Number.isFinite(item.lng));
-          }
-        }
+        const results=await searchPlaces(searchedText,controller.signal);
+
         if($('place').value.trim()!==searchedText) return;
+
         box.innerHTML='';
-        if(!results.length) {box.innerHTML='<button type="button" disabled>Não encontrámos esse local. Experimenta outra pesquisa.</button>';return}
+
+        if(!results.length) {
+          box.innerHTML='<button type="button" disabled>Não encontrámos esse local. Experimenta outra pesquisa ou escolhe no mapa.</button>';
+          box.style.display='block';
+          return;
+        }
+
         results.forEach(result=>{
-          const context=[...new Set(result.context)].filter(v=>v&&v!==result.name).slice(0,2).join(', ');
-          const button=document.createElement('button');button.type='button';
-          button.textContent=context?result.name+' · '+context:result.name;
+          const button=document.createElement('button');
+          button.type='button';
+
+          button.textContent=result.context
+            ? result.name+' · '+result.context
+            : result.name;
+
           button.onclick=()=>{
-            $('place').value=result.name;selectedLatLng={lat:result.lat,lng:result.lng};selectedPlaceId=result.placeId;
-            box.style.display='none';$('locationNote').textContent='Local selecionado: '+button.textContent;
-            map.setView([selectedLatLng.lat,selectedLatLng.lng],14);
+            $('place').value=result.name;
+            selectedLatLng={lat:result.lat,lng:result.lng};
+            selectedPlaceId=result.placeId||null;
+
+            box.style.display='none';
+
+            $('locationNote').textContent=
+              'Local selecionado: '+button.textContent;
+
+            map.setView(
+              [selectedLatLng.lat,selectedLatLng.lng],
+              14
+            );
           };
+
           box.appendChild(button);
         });
+
         box.style.display='block';
+
       } catch(error) {
         if(error.name==='AbortError') return;
+
         box.innerHTML='<button type="button" disabled>Pesquisa temporariamente indisponível. Tenta novamente ou escolhe no mapa.</button>';
         box.style.display='block';
       }
