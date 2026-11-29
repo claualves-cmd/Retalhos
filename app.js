@@ -1216,50 +1216,9 @@
 
       let profilePhoto=photo;
 
-      $('profilePhoto').onchange=event=>{
-        const file=event.target.files&&event.target.files[0];
-        if(!file) return;
+         } else if(tab==='profile') {
 
-        if(!file.type.startsWith('image/')) {
-          $('profileNote').textContent='Escolhe uma imagem válida.';
-          return;
-        }
-
-        const reader=new FileReader();
-        reader.onload=()=>{
-          const image=new Image();
-          image.onload=()=>{
-            const canvas=document.createElement('canvas');
-            const scale=Math.min(1,600/Math.max(image.width,image.height));
-            canvas.width=Math.round(image.width*scale);
-            canvas.height=Math.round(image.height*scale);
-            const context=canvas.getContext('2d');
-            context.drawImage(image,0,0,canvas.width,canvas.height);
-            profilePhoto=canvas.toDataURL('image/jpeg',0.78);
-            $('profileAvatar').innerHTML='<img src="'+profilePhoto+'" alt="Fotografia de perfil">';
-            $('profileNote').textContent='Fotografia selecionada. Guarda o perfil para confirmar.';
-          };
-          image.src=reader.result;
-        };
-        reader.readAsDataURL(file);
-      };
-
-      $('saveProfile').onclick=()=>{
-        const updated={
-          name:$('profileName').value.trim(),
-          bio:$('profileBio').value.trim(),
-          photo:profilePhoto
-        };
-
-        try {
-          localStorage.setItem('retalhos-profile',JSON.stringify(updated));
-          $('profileNote').textContent='Perfil guardado neste dispositivo.';
-          $('panelContent').querySelector('.profile-identity h2').textContent=updated.name||'O meu perfil';
-          $('panelContent').querySelector('.profile-identity p').textContent=updated.bio||'As minhas viagens, os meus lugares e as minhas memórias.';
-        } catch(error) {
-          $('profileNote').textContent='Não foi possível guardar. Experimenta uma fotografia mais pequena.';
-        }
-      };
+      renderProfilePanel();
 
     } else if(tab==='shop') {
 
