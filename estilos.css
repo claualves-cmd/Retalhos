@@ -132,3 +132,13 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 @media(max-width:370px){.stats-circle-grid{gap:5px}.stats-circle-card{padding:10px 3px}.stats-circle-title{font-size:11px}.stats-circle-sub{font-size:8px}}
 
 @media(min-width:700px) {body{background:#e9eee6}#app{box-shadow:0 0 45px #294a3920}}
+#map,
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+}
+
+.leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+}
