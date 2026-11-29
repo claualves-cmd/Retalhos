@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-PT">
 <head>
@@ -100,109 +99,48 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 .sheet-actions button {flex:1}
 #toast {position:absolute;z-index:1600;left:50%;bottom:94px;transform:translateX(-50%);background:var(--green);color:white;padding:11px 16px;border-radius:13px;font-size:12px;display:none;max-width:90%;text-align:center;box-shadow:0 4px 15px #172a2240}
 
-/* Estatísticas */
-.stats-intro {
-  font-family:Georgia,serif;
-  font-size:15px;
-  line-height:1.6;
-  color:#647968;
-  margin:0 0 21px;
-}
-.stats-grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:11px;
-  margin-bottom:25px;
-}
-.stat-card {
-  background:white;
-  border:1px solid var(--line);
-  border-radius:17px;
-  padding:16px 14px;
-  min-height:112px;
-}
-.stat-icon {font-size:21px;margin-bottom:10px}
-.stat-card strong {
-  display:block;
-  font-family:Georgia,serif;
-  font-size:29px;
-  font-weight:normal;
-  line-height:1.1;
-  color:var(--green);
-}
-.stat-card span {
-  display:block;
-  color:var(--muted);
-  font-size:11px;
-  margin-top:7px;
-  line-height:1.4;
-}
-.stats-section-title {
-  font-family:Georgia,serif;
-  font-size:21px;
-  font-weight:normal;
-  margin:27px 0 12px;
-}
-.stats-row {
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:13px 0;
-  border-bottom:1px solid var(--line);
-}
-.stats-row:last-child {border-bottom:0}
-.stats-rank {
-  width:30px;
-  height:30px;
-  flex-shrink:0;
-  border-radius:50%;
-  background:var(--sage);
-  display:grid;
-  place-items:center;
-  font-size:12px;
-}
-.stats-row-main {flex:1;min-width:0}
-.stats-row-main strong {
-  display:block;
-  font-family:Georgia,serif;
-  font-size:15px;
-  font-weight:normal;
-}
-.stats-row-main small {
-  display:block;
-  color:var(--muted);
-  font-size:10px;
-  margin-top:4px;
-}
-.stats-row-count {font-family:Georgia,serif;font-size:19px}
-.stats-track {
-  height:5px;
-  border-radius:9px;
-  background:#e8eee5;
-  margin-top:8px;
-  overflow:hidden;
-}
-.stats-track i {
-  height:100%;
-  display:block;
-  background:var(--terra);
-  border-radius:9px;
-}
-.stats-empty {
-  padding:18px;
-  border-radius:15px;
-  background:white;
-  border:1px solid var(--line);
-  color:var(--muted);
-  font-size:12px;
-  line-height:1.6;
-}
-.stats-footnote {
-  font-size:10px;
-  color:var(--muted);
-  line-height:1.6;
-  margin:22px 2px 8px;
-}
+/* Estatísticas e círculos de progresso */
+.stats-intro{font-family:Georgia,serif;font-size:15px;line-height:1.6;color:#647968;margin:0 0 16px}
+.stats-period{display:flex;align-items:center;gap:10px;margin:0 0 20px;padding:12px 14px;background:white;border:1px solid var(--line);border-radius:14px}
+.stats-period label{font-size:12px;color:var(--muted);flex:1}
+.stats-period select{max-width:58%;border:1px solid var(--line);border-radius:10px;background:var(--cream);color:var(--green);padding:9px;font:inherit;font-size:12px}
+.stats-circle-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 24px}
+.stats-circle-card{min-width:0;background:white;border:1px solid var(--line);border-radius:17px;padding:13px 6px 12px;text-align:center}
+.stats-circle{display:block;width:min(100%,112px);height:auto;margin:0 auto 8px;overflow:visible}
+.stats-circle .track{fill:none;stroke:#e6eee4;stroke-width:8}
+.stats-circle .progress{fill:none;stroke:var(--terra);stroke-width:8;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .5s ease}
+.stats-circle .number{font-family:Georgia,serif;font-size:22px;fill:var(--green);text-anchor:middle;dominant-baseline:middle}
+.stats-circle .fraction{font-family:Arial,sans-serif;font-size:8px;fill:#829084;text-anchor:middle}
+.stats-circle-title{font-family:Georgia,serif;font-size:12px;line-height:1.25;min-height:30px}
+.stats-circle-sub{font-size:9px;color:var(--muted);line-height:1.35;margin-top:4px}
+.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-bottom:25px}
+.stat-card{background:white;border:1px solid var(--line);border-radius:17px;padding:16px 14px;min-height:112px}
+.stat-icon{font-size:21px;margin-bottom:10px}
+.stat-card strong{display:block;font-family:Georgia,serif;font-size:29px;font-weight:normal;line-height:1.1;color:var(--green)}
+.stat-card span{display:block;color:var(--muted);font-size:11px;margin-top:7px;line-height:1.4}
+.stats-section-title{font-family:Georgia,serif;font-size:21px;font-weight:normal;margin:27px 0 12px}
+.stats-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.stats-row:last-child{border-bottom:0}
+.stats-rank{width:30px;height:30px;flex-shrink:0;border-radius:50%;background:var(--sage);display:grid;place-items:center;font-size:12px}
+.stats-row-main{flex:1;min-width:0}
+.stats-row-main strong{display:block;font-family:Georgia,serif;font-size:15px;font-weight:normal}
+.stats-row-main small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.stats-row-count{font-family:Georgia,serif;font-size:19px}
+.stats-track{height:5px;border-radius:9px;background:#e8eee5;margin-top:8px;overflow:hidden}
+.stats-track i{height:100%;display:block;background:var(--terra);border-radius:9px}
+.stats-empty{padding:18px;border-radius:15px;background:white;border:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.6}
+.stats-missing{padding:14px 15px;margin:10px 0;background:white;border:1px solid var(--line);border-radius:14px}
+.stats-missing h4{font-family:Georgia,serif;font-weight:normal;font-size:15px;margin:0 0 8px}
+.stats-missing p{font-size:11px;line-height:1.5;color:var(--muted);margin:0 0 8px}
+.stats-missing-list{display:flex;flex-wrap:wrap;gap:6px}
+.stats-missing-list span{font-size:10px;padding:6px 8px;border-radius:9px;background:#edf2e9;color:#526b58}
+.stats-missing details{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.stats-missing summary{font-size:11px;cursor:pointer;color:var(--green)}
+.stats-missing .municipality-list{max-height:220px;overflow:auto;margin-top:9px;display:flex;flex-wrap:wrap;gap:5px}
+.stats-missing .municipality-list span{font-size:10px;padding:5px 7px;background:#f2f4ee;border-radius:7px}
+.stats-status{padding:11px 13px;border-radius:12px;background:#edf2e9;color:#647968;font-size:11px;line-height:1.5;margin:12px 0}
+.stats-footnote{font-size:10px;color:var(--muted);line-height:1.6;margin:22px 2px 8px}
+@media(max-width:370px){.stats-circle-grid{gap:5px}.stats-circle-card{padding:10px 3px}.stats-circle-title{font-size:11px}.stats-circle-sub{font-size:8px}}
 
 @media(min-width:700px) {body{background:#e9eee6}#app{box-shadow:0 0 45px #294a3920}}
 </style>
@@ -288,6 +226,7 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
   let captureSource="gallery", cameraPosition=null, cameraPlace="", cameraPlaceId=null;
   let viewerItems=[], viewerIndex=0, viewerUrl=null, currentPlaceKey=null;
   const DB_NAME='retalhos-memorias-v1', STORE='memories';
+  let explorePeriod='all', municipalityCatalogPromise=null, municipalityCatalog=[], geoEnrichmentPromise=null, geoProgress='';
 
   function toast(message) {
     const element=$('toast'); element.textContent=message; element.style.display='block';
@@ -417,8 +356,7 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       if(seen.has(key)) return;
       seen.add(key);unique.push(place);
     });
-
-    const priority=/monument|attraction|tourism|museum|beach|lake|viewpoint|castle|church|waterfall|park|historic|natural|leisure/i;
+        const priority=/monument|attraction|tourism|museum|beach|lake|viewpoint|castle|church|waterfall|park|historic|natural|leisure/i;
     unique.sort((a,b)=>Number(priority.test(b.category))-Number(priority.test(a.category)));
     return unique.slice(0,20);
   }
@@ -494,7 +432,7 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 
   function initMap() {
     map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([39.55,-8.0],6);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{x}/{y}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
     map.on('click',event=>{
       if(assigningOnMap) {
         selectedLatLng=event.latlng; selectedPlaceId=null; assigningOnMap=false;
@@ -737,7 +675,10 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
         if(!memory) continue;
         await updateMemory({...memory,place,placeId:selectedPlaceId||null,lat:selectedLatLng.lat,lng:selectedLatLng.lng});
       }
-      memories=await allMemories(); drawMemories();
+      memories=await allMemories();
+      geoEnrichmentPromise=null;
+      geoProgress='';
+      drawMemories();
       toast(selected.length+' fotografias associadas a '+place+'.');
       showPanel('memories');
     };
@@ -878,351 +819,3 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       $('locationNote').textContent='A obter a localização do momento…';
       cameraPosition=await getCurrentPosition();
       if(cameraPosition) {
-        const found=await reverseGeocode(cameraPosition);
-        cameraPlace=found.name; cameraPlaceId=found.placeId;
-        selectedLatLng=cameraPosition; selectedPlaceId=cameraPlaceId;
-        $('place').value=cameraPlace;
-        $('locationNote').textContent='Localização obtida: '+cameraPlace+'. A fotografia será colocada nesse retalho.';
-      } else if(gpsFound) {
-        $('locationNote').textContent='Usámos as coordenadas GPS guardadas na fotografia.';
-      } else {
-        $('locationNote').textContent='Não foi possível obter a localização. A fotografia ficará em “Sem localização ou a localizar”.';
-      }
-    } else {
-      $('modal').classList.add('open');
-      if(pending.length>1) $('locationNote').textContent='Cada fotografia com GPS será localizada individualmente. As restantes ficam por localizar, a menos que escolhas um local.';
-      else if(gpsFound) $('locationNote').textContent='Encontrámos coordenadas GPS nesta fotografia.';
-      else $('locationNote').textContent='Esta fotografia não tem GPS. Se escolheres um local, será associada a esse local; caso contrário ficará na pasta “Sem localização ou a localizar”.';
-    }
-    toast(pending.length+' fotografia'+(pending.length===1?' selecionada.':'s selecionadas.'));
-  }
-
-  $('fileInput').addEventListener('change',event=>handleSelectedFiles([...event.target.files],'gallery'));
-  $('cameraInput').addEventListener('change',event=>{
-    const files=[...event.target.files];
-    if(files.length) {openModal('camera'); handleSelectedFiles(files,'camera');}
-  });
-
-  function getCurrentPosition() {
-    return new Promise(resolve=>{
-      if(!navigator.geolocation) return resolve(null);
-      navigator.geolocation.getCurrentPosition(
-        p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),
-        ()=>resolve(null),
-        {enableHighAccuracy:true,timeout:12000,maximumAge:0}
-      );
-    });
-  }
-
-  async function reverseGeocode(position) {
-    try {
-      const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=14&lat='+position.lat+'&lon='+position.lng+'&accept-language=pt-PT';
-      const response=await fetch(url);
-      if(!response.ok) throw new Error('reverse geocode');
-      const data=await response.json(),a=data.address||{};
-      const name=a.village||a.town||a.city||a.hamlet||a.suburb||a.neighbourhood||a.municipality||data.name||'Localização atual';
-      return {name,placeId:data.osm_id?String(data.osm_type||'place')+'-'+data.osm_id:null};
-    } catch(error) { return {name:'Localização atual',placeId:null}; }
-  }
-
-  $('save').onclick=async()=>{
-    if(!pending.length) {toast('Escolhe primeiro uma fotografia.');return}
-    const typedPlace=$('place').value.trim();
-    let saved=0,lastPosition=null;
-    const manualDate=$('captureDate').value?new Date($('captureDate').value+'T12:00:00').getTime():Date.now();
-
-    for(const file of pending) {
-      let position=null;
-      let positionSource='none';
-
-      try {
-        const gps=await exifr.gps(file);
-        if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude)) {
-          position={lat:gps.latitude,lng:gps.longitude};
-          positionSource='exif';
-        }
-      } catch(error) {}
-
-      if(!position&&captureSource==='camera'&&cameraPosition) {
-        position=cameraPosition;
-        positionSource='camera';
-      }
-
-      if(!position&&captureSource==='gallery'&&selectedLatLng) {
-        position={lat:selectedLatLng.lat,lng:selectedLatLng.lng};
-        positionSource='selected';
-      }
-
-      const metadata=await getPhotoMetadata(file);
-      const exifTimestamp=exifDateToTimestamp(metadata.DateTimeOriginal||metadata.CreateDate);
-      const captureDate=exifTimestamp||manualDate;
-
-      const record={
-        blob:file,
-        place:position
-          ? (positionSource==='camera'
-              ? (cameraPlace||'Localização atual')
-              : (typedPlace||'Lugar por identificar'))
-          : 'Sem localização ou a localizar',
-        placeId:positionSource==='camera'
-          ? cameraPlaceId
-          : (positionSource==='selected'?selectedPlaceId:null),
-        createdAt:Date.now(),
-        captureDate,
-        name:file.name
-      };
-
-      if(position) {
-        record.lat=position.lat;
-        record.lng=position.lng;
-        lastPosition=position;
-      }
-
-      await putMemory(record);
-      saved++;
-    }
-
-    closeModal();
-    captureSource='gallery';
-    cameraPosition=null;
-    cameraPlace='';
-    cameraPlaceId=null;
-    memories=await allMemories();
-    drawMemories();
-    toast(saved+(saved===1?' memória guardada.':' memórias guardadas.'));
-    if(lastPosition) map.setView([lastPosition.lat,lastPosition.lng],13);
-  };
-
-  /* Estatísticas: calculadas a partir das memórias existentes */
-  function renderExplorePanel() {
-    const total=memories.length;
-    const located=memories.filter(memory=>memoryPosition(memory));
-    const unlocated=total-located.length;
-
-    const places=groupedPlaces().sort((a,b)=>b.items.length-a.items.length);
-
-    const years=new Map();
-    memories.forEach(memory=>{
-      const year=dateYear(captureTime(memory));
-      years.set(year,(years.get(year)||0)+1);
-    });
-
-    const yearEntries=[...years.entries()].sort((a,b)=>{
-      if(a[0]==='Sem data') return 1;
-      if(b[0]==='Sem data') return -1;
-      return Number(b[0])-Number(a[0]);
-    });
-
-    const maxPlace=Math.max(1,...places.map(item=>item.items.length));
-    const maxYear=Math.max(1,...yearEntries.map(item=>item[1]));
-
-    const placeRows=places.length
-      ? places.slice(0,5).map((group,index)=>`
-        <div class="stats-row">
-          <span class="stats-rank">${index+1}</span>
-          <div class="stats-row-main">
-            <strong>${escapeHtml(group.place)}</strong>
-            <small>${group.items.length} ${group.items.length===1?'fotografia':'fotografias'}</small>
-            <div class="stats-track">
-              <i style="width:${Math.round(group.items.length/maxPlace*100)}%"></i>
-            </div>
-          </div>
-          <span class="stats-row-count">${group.items.length}</span>
-        </div>
-      `).join('')
-      : `<div class="stats-empty">
-          Ainda não há lugares identificados. Quando associares fotografias a locais, os teus lugares começam a aparecer aqui.
-        </div>`;
-
-    const yearRows=yearEntries.length
-      ? yearEntries.map(([year,count])=>`
-        <div class="stats-row">
-          <div class="stats-row-main">
-            <strong>${escapeHtml(year)}</strong>
-            <small>${count} ${count===1?'memória':'memórias'}</small>
-            <div class="stats-track">
-              <i style="width:${Math.round(count/maxYear*100)}%"></i>
-            </div>
-          </div>
-          <span class="stats-row-count">${count}</span>
-        </div>
-      `).join('')
-      : `<div class="stats-empty">
-          Assim que guardares fotografias, poderás acompanhar a tua história ano após ano.
-        </div>`;
-
-    $('panelContent').innerHTML=`
-      <p class="stats-intro">
-        Cada fotografia é uma pequena parte do teu mundo.
-        Aqui podes acompanhar os lugares e os momentos que já fazem parte da tua história.
-      </p>
-
-      <div class="stats-grid">
-        <article class="stat-card">
-          <div class="stat-icon">▧</div>
-          <strong>${total}</strong>
-          <span>${total===1?'Fotografia guardada':'Fotografias guardadas'}</span>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon">⌖</div>
-          <strong>${places.length}</strong>
-          <span>${places.length===1?'Lugar com memórias':'Lugares com memórias'}</span>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon">◎</div>
-          <strong>${located.length}</strong>
-          <span>${located.length===1?'Fotografia com localização':'Fotografias com localização'}</span>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon">▱</div>
-          <strong>${unlocated}</strong>
-          <span>${unlocated===1?'Por organizar':'Por organizar'}</span>
-        </article>
-      </div>
-
-      <h3 class="stats-section-title">Os teus lugares mais fotografados</h3>
-      ${placeRows}
-
-      <h3 class="stats-section-title">A tua história ao longo dos anos</h3>
-      ${yearRows}
-
-      <p class="stats-footnote">
-        Estatísticas calculadas a partir das fotografias guardadas neste dispositivo.
-        Só contamos lugares e datas que a aplicação consegue identificar.
-        Não inventamos concelhos, distritos ou países.
-      </p>
-    `;
-  }
-
-  function showPanel(tab) {
-    $('map-wrap').style.display='none';
-    $('panel').classList.add('open');
-
-    const titles={
-      memories:'As minhas memórias',
-      explore:'Explorar',
-      profile:'O meu perfil',
-      shop:'A loja'
-    };
-
-    $('panelTitle').textContent=titles[tab]||'Retalhos';
-
-    if(tab==='memories') {
-      galleryUrls.forEach(url=>URL.revokeObjectURL(url));
-      galleryUrls=[];
-
-      const unlocated=unlocatedMemories();
-      const places=groupedPlaces().sort((a,b)=>a.place.localeCompare(b.place,'pt-PT'));
-
-      $('panelContent').innerHTML=
-        '<div class="unlocated-folder" id="unlocatedFolder"><span class="folder-icon">▱</span><span><strong>Sem localização ou a localizar</strong><small>'+
-        unlocated.length+(unlocated.length===1?' fotografia por organizar':' fotografias por organizar')+
-        '</small></span></div>'+
-        (places.length?'<div class="photo-grid">'+places.map(group=>
-          '<article class="memory-card" data-place-key="'+escapeHtml(group.key)+'" style="cursor:pointer">'+
-          '<img data-place-photo="'+escapeHtml(group.key)+'" alt=""><div class="memory-info"><strong>'+
-          escapeHtml(group.place)+'</strong>'+group.items.length+(group.items.length===1?' memória':' memórias')+
-          '</div></article>').join('')+'</div>':
-          '<div class="empty-gallery">Ainda não há álbuns com localização.</div>');
-
-      $('unlocatedFolder').onclick=renderUnlocatedFolder;
-
-      places.forEach(group=>{
-        const image=[...$('panelContent').querySelectorAll('[data-place-photo]')].find(el=>el.dataset.placePhoto===group.key);
-        const blob=photoBlobOf(group.latest);
-        if(image&&blob instanceof Blob) {
-          const url=URL.createObjectURL(blob);
-          galleryUrls.push(url);
-          image.src=url;
-        }
-      });
-
-      $('panelContent').querySelectorAll('[data-place-key]')
-        .forEach(card=>card.onclick=()=>showPlaceGallery(card.dataset.placeKey));
-
-    } else if(tab==='explore') {
-
-      renderExplorePanel();
-
-    } else if(tab==='shop') {
-
-      $('panelContent').innerHTML=
-        '<div class="empty-gallery"><strong>A Loja Retalhos</strong><br><br>'+
-        'Um espaço para descobrir novidades e personalizar a tua experiência.<br><br>'+
-        'Em breve.</div>';
-
-    } else {
-
-      $('panelContent').innerHTML=
-        '<div class="empty-gallery"><strong>Retalhos</strong><br>'+
-        'O mundo feito de memórias.<br><br>'+
-        memories.length+' memórias guardadas neste dispositivo.</div>';
-    }
-  }
-
-  function returnToMap() {
-    $('panel').classList.remove('open');
-    $('map-wrap').style.display='block';
-    document.querySelectorAll('.nav-item').forEach(button=>button.classList.remove('active'));
-    document.querySelector('[data-tab="map"]').classList.add('active');
-    setTimeout(()=>map.invalidateSize(),100);
-  }
-
-  $('closePanel').onclick=returnToMap;
-
-  document.querySelectorAll('.nav-item[data-tab]').forEach(button=>{
-    button.onclick=()=>{
-      document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
-      button.classList.add('active');
-      if(button.dataset.tab==='map') returnToMap();
-      else showPanel(button.dataset.tab);
-    };
-  });
-
-  /* O botão R do cabeçalho continua a abrir o Perfil */
-  $('profileBtn').onclick=()=>{
-    document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
-    showPanel('profile');
-  };
-
-  $('zoomIn').onclick=()=>map.zoomIn();
-  $('zoomOut').onclick=()=>map.zoomOut();
-  $('homeBtn').onclick=()=>map.setView([39.55,-8.0],6);
-  $('locate').onclick=()=>{
-    if(!navigator.geolocation) {
-      toast('Localização indisponível neste dispositivo.');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      position=>map.setView([position.coords.latitude,position.coords.longitude],13),
-      ()=>toast('Não foi possível obter a localização.')
-    );
-  };
-
-  (async()=>{
-    try {
-      await openDB();
-      memories=await allMemories();
-      initMap();
-      drawMemories();
-    } catch(error) {
-      console.error(error);
-      toast('Não foi possível iniciar o armazenamento local.');
-    }
-  })();
-})();
-</script>
-
-<script>
-if("serviceWorker" in navigator) {
-  window.addEventListener("load",()=>{
-    navigator.serviceWorker.register("./service-worker.js")
-      .catch(error=>console.error("Erro ao registar a aplicação:",error));
-  });
-}
-</script>
-</body>
-</html>
