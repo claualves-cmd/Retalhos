@@ -211,23 +211,49 @@
   }
 
   function initMap() {
-    map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([39.55,-8.0],6);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{x}/{y}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
-    map.on('click',event=>{
-      if(assigningOnMap) {
-        selectedLatLng=event.latlng; selectedPlaceId=null; assigningOnMap=false;
-        $('assignPlace').value='Local escolhido no mapa';
-        $('assignPlace').dataset.mapName='1';
-        toast('Local selecionado. Agora associa as fotografias.');
-        return;
-      }
-      if(!choosingOnMap) return;
-      selectedLatLng=event.latlng; selectedPlaceId=null; choosingOnMap=false;
-      $('modal').classList.add('open');
-      $('locationNote').textContent='Localização escolhida manualmente no mapa. Escreve também o nome do local.';
-      toast('Localização selecionada.');
-    });
-  }
+  map = L.map('map', {
+    zoomControl: false,
+    preferCanvas: true
+  }).setView([39.55, -8.0], 6);
+
+  L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {
+      maxZoom: 19,
+      attribution: 'Tiles © Esri'
+    }
+  ).addTo(map);
+
+  map.on('click', event => {
+    if (assigningOnMap) {
+      selectedLatLng = event.latlng;
+      selectedPlaceId = null;
+      assigningOnMap = false;
+      $('assignPlace').value = 'Local escolhido no mapa';
+      $('assignPlace').dataset.mapName = '1';
+      toast('Local selecionado. Agora associa as fotografias.');
+      return;
+    }
+
+    if (!choosingOnMap) return;
+
+    selectedLatLng = event.latlng;
+    selectedPlaceId = null;
+    choosingOnMap = false;
+    $('modal').classList.add('open');
+    $('locationNote').textContent =
+      'Localização escolhida manualmente no mapa. Escreve também o nome do local.';
+    toast('Localização selecionada.');
+  });
+
+  map.whenReady(() => {
+    setTimeout(() => map.invalidateSize({ pan: false }), 150);
+  });
+
+  window.addEventListener('resize', () => {
+    map.invalidateSize({ pan: false });
+  });
+}
 
   function openViewer(items,index) {
     viewerItems=items; viewerIndex=index; renderViewer();
