@@ -875,7 +875,235 @@
     });
     if(!geoEnrichmentPromise&&located.length) enrichTerritories();
   }
+  // =========================
+  // PERFIL PESSOAL RETALHOS
+  // =========================
 
+  function getProfileData() {
+    try {
+      return JSON.parse(localStorage.getItem('retalhos-profile-v1')) || {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function saveProfileData(data) {
+    try {
+      localStorage.setItem('retalhos-profile-v1', JSON.stringify(data));
+      return true;
+    } catch (error) {
+      toast('Não foi possível guardar. A fotografia poderá ser demasiado grande.');
+      return false;
+    }
+  }
+
+  function profileStatistics() {
+    const places = groupedPlaces();
+
+    const municipalities = new Set(
+      memories.map(memory => memoryMunicipality(memory))
+        .filter(Boolean)
+        .map(name => territoryName(name))
+    );
+
+    const countries = new Set(
+      memories.map(memory =>
+        memory.countryName || memory.country || ''
+      ).filter(Boolean)
+    );
+
+    if (!countries.size && memories.some(memory => {
+      const position = memoryPosition(memory);
+      return position && isPortugalPosition(position);
+    })) {
+      countries.add('Portugal');
+    }
+
+    return {
+      memories: memories.length,
+      places: places.length,
+      municipalities: municipalities.size,
+      countries: countries.size
+    };
+  }
+
+  function renderProfilePanel() {
+    const profile = getProfileData();
+    const name = profile.name || '';
+    const description = profile.description || '';
+    const photo = profile.photo || '';
+    const stats = profileStatistics();
+
+    const initials = name.trim()
+      ? escapeHtml(name.trim().charAt(0).toUpperCase())
+      : 'R';
+
+    $('panelContent').innerHTML = `
+      <section class="profile-page">
+
+        <div class="profile-cover">
+          <div class="profile-cover-decoration">R</div>
+          <span class="profile-kicker">RETALHOS · IDENTIDADE</span>
+          <h2>O mundo feito<br>de memórias.</h2>
+          <p>Cada lugar guarda uma história.<br>Este é o teu mundo.</p>
+        </div>
+
+        <div class="profile-main">
+
+          <div class="profile-avatar-area">
+            <div class="profile-avatar">
+              ${photo
+                ? `<img src="${escapeHtml(photo)}" alt="Fotografia de perfil">`
+                : `<span>${initials}</span>`
+              }
+            </div>
+          </div>
+
+          <div class="profile-identity">
+            <h2>${escapeHtml(name || 'O teu nome')}</h2>
+            <p>${escapeHtml(description || 'As minhas viagens, os meus lugares e as minhas memórias.')}</p>
+            <button class="profile-edit-button" id="editProfile">
+              Editar perfil
+            </button>
+          </div>
+
+          <div class="profile-stats">
+            <div class="profile-stat">
+              <strong>${stats.memories}</strong>
+              <span>Memórias</span>
+            </div>
+            <div class="profile-stat">
+              <strong>${stats.places}</strong>
+              <span>Lugares</span>
+            </div>
+            <div class="profile-stat">
+              <strong>${stats.municipalities}</strong>
+              <span>Concelhos</span>
+            </div>
+            <div class="profile-stat">
+              <strong>${stats.countries}</strong>
+              <span>Países</span>
+            </div>
+          </div>
+
+          <div class="profile-manifesto">
+            <span class="profile-manifesto-label">A FILOSOFIA RETALHOS</span>
+            <h3>Não colecionamos fotografias.<br>Guardamos pedaços de vida.</h3>
+            <p>
+              Um mapa feito de momentos, pessoas e lugares.
+              Porque o mundo que conhecemos é feito das memórias
+              que deixamos em cada canto.
+            </p>
+          </div>
+
+          <p class="profile-footer">RETALHOS · O MUNDO FEITO DE MEMÓRIAS</p>
+
+        </div>
+      </section>
+    `;
+
+    $('editProfile').onclick = renderProfileEditor;
+  }
+
+  function renderProfileEditor() {
+    const profile = getProfileData();
+
+    $('panelContent').innerHTML = `
+      <section class="profile-editor">
+
+        <p class="profile-editor-intro">
+          Este espaço é teu. Escolhe a fotografia, o nome e as palavras
+          que te representam.
+        </p>
+
+        <label class="profile-photo-picker" for="profilePhotoInput">
+          <span>＋</span>
+          Escolher fotografia de perfil
+        </label>
+        <input id="profilePhotoInput" type="file" accept="image/*" hidden>
+
+        <label class="field" for="profileName">O teu nome</label>
+        <input
+          id="profileName"
+          type="text"
+          maxlength="50"
+          placeholder="Como queres aparecer?"
+          value="${escapeHtml(profile.name || '')}"
+        >
+
+        <label class="field" for="profileDescription">Uma pequena apresentação</label>
+        <textarea
+          id="profileDescription"
+          maxlength="180"
+          rows="4"
+          placeholder="Conta um pouco sobre ti..."
+        >${escapeHtml(profile.description || '')}</textarea>
+
+        <div class="profile-editor-actions">
+          <button class="secondary" id="cancelProfile">Cancelar</button>
+          <button class="primary" id="saveProfile">Guardar perfil</button>
+        </div>
+
+      </section>
+    `;
+
+    $('profilePhotoInput').onchange = async event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        toast('Escolhe uma imagem válida.');
+        return;
+      }
+
+      try {
+        const image = new Image();
+        const reader = new FileReader();
+
+        reader.onload = () => {
+          image.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxSize = 600;
+            const ratio = Math.min(1, maxSize / Math.max(image.width, image.height));
+
+            canvas.width = Math.round(image.width * ratio);
+            canvas.height = Math.round(image.height * ratio);
+
+            const context = canvas.getContext('2d');
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+            const data = canvas.toDataURL('image/jpeg', 0.82);
+            const current = getProfileData();
+            current.photo = data;
+
+            if (saveProfileData(current)) {
+              toast('Fotografia de perfil guardada.');
+            }
+          };
+
+          image.src = reader.result;
+        };
+
+        reader.readAsDataURL(file);
+      } catch (error) {
+        toast('Não foi possível carregar essa fotografia.');
+      }
+    };
+
+    $('saveProfile').onclick = () => {
+      const current = getProfileData();
+
+      current.name = $('profileName').value.trim();
+      current.description = $('profileDescription').value.trim();
+
+      if (saveProfileData(current)) {
+        renderProfilePanel();
+        toast('Perfil guardado.');
+      }
+    };
+
+    $('cancelProfile').onclick = renderProfilePanel;
+  }
   function showPanel(tab) {
     $('map-wrap').style.display='none';
     $('panel').classList.add('open');
