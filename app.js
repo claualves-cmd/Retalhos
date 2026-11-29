@@ -712,10 +712,6 @@ async function checkDuplicatePhoto(blob) {
   }
 
   $('fileInput').addEventListener('change',event=>handleSelectedFiles([...event.target.files],'gallery'));
-  $('cameraInput').addEventListener('change',event=>{
-    const files=[...event.target.files];
-    if(files.length) {openModal('camera'); handleSelectedFiles(files,'camera');}
-  });
 
   function getCurrentPosition() {
     return new Promise(resolve=>{
