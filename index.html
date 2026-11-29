@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-PT">
 <head>
@@ -11,570 +12,109 @@
 
 <style>
 :root {
-  --sage:#DCE8D9;
-  --cream:#F5F7EF;
-  --green:#284A39;
-  --terra:#C96D54;
-  --muted:#829084;
-  --line:#C8D8C8;
+  --sage:#DCE8D9; --cream:#F5F7EF; --green:#284A39;
+  --terra:#C96D54; --muted:#829084; --line:#C8D8C8;
 }
-
-* {
-  box-sizing:border-box;
-  -webkit-tap-highlight-color:transparent;
-}
-
-html,body {
-  margin:0;
-  width:100%;
-  height:100%;
-  overflow:hidden;
-  background:var(--sage);
-  color:var(--green);
-  font-family:Arial,sans-serif;
-}
-
+* {box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body {margin:0;width:100%;height:100%;overflow:hidden;background:var(--sage);color:var(--green);font-family:Arial,sans-serif}
 button,input {font:inherit}
 button {cursor:pointer}
-
-#app {
-  height:100dvh;
-  max-width:760px;
-  margin:auto;
-  display:flex;
-  flex-direction:column;
-  position:relative;
-  overflow:hidden;
-  background:var(--cream);
-}
-
-header {
-  height:76px;
-  flex-shrink:0;
-  padding:12px 22px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  background:var(--sage);
-  border-bottom:1px solid var(--line);
-  z-index:500;
-}
-
-.brand {
-  font-family:Georgia,serif;
-  font-size:32px;
-  letter-spacing:-1.4px;
-  font-weight:normal;
-  line-height:1;
-}
-
-.subtitle {
-  font-family:Georgia,serif;
-  font-size:11px;
-  letter-spacing:.5px;
-  color:#647968;
-  margin-top:5px;
-}
-
-.profile-button {
-  width:41px;
-  height:41px;
-  border-radius:50%;
-  border:1px solid #aebfae;
-  background:#edf3e9;
-  color:var(--green);
-  font-family:Georgia,serif;
-  font-size:18px;
-}
-
-#map-wrap {
-  flex:1;
-  min-height:0;
-  position:relative;
-  background:#d7e1d3;
-}
-
-#map {
-  width:100%;
-  height:100%;
-}
-
-.leaflet-control-attribution {
-  font-size:9px!important;
-}
-
-.map-top {
-  position:absolute;
-  z-index:450;
-  top:16px;
-  left:16px;
-  right:16px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  pointer-events:none;
-}
-
-.location-pill {
-  background:#F5F7EFED;
-  border:1px solid white;
-  border-radius:30px;
-  padding:10px 15px;
-  font-size:11px;
-  color:var(--green);
-  box-shadow:0 3px 13px #20352b20;
-  pointer-events:auto;
-}
-
-.layers-button,.map-control {
-  width:43px;
-  height:43px;
-  border:1px solid white;
-  border-radius:50%;
-  background:#F5F7EFED;
-  color:var(--green);
-  font-size:20px;
-  box-shadow:0 3px 12px #20352b20;
-  pointer-events:auto;
-}
-
-.map-bottom {
-  position:absolute;
-  z-index:450;
-  right:16px;
-  bottom:20px;
-  display:grid;
-  gap:9px;
-}
-
-.leaflet-div-icon {
-  background:transparent;
-  border:0;
-}
-
-
-/* SELOS FOTOGRÁFICOS */
-.retalhos-photo-icon {
-  background:transparent !important;
-  border:0 !important;
-}
-
-.photo-marker {
-  position:relative;
-  display:block;
-  box-sizing:border-box;
-  width:24px;
-  height:32px;
-  overflow:hidden;
-  border:1px solid #FFFFFF;
-  border-radius:1px;
-  padding:0;
-  margin:0;
-  background:transparent;
-  box-shadow:0 1px 4px #15271d55;
-}
-
-.photo-marker img {
-  display:block;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center;
-  margin:0;
-  padding:0;
-  border:0;
-  max-width:none;
-}
-
-
-.photo-marker {
-  position:relative;
-  display:flex;
-  width:24px;
-  height:32px;
-  box-sizing:border-box;
-  overflow:hidden;
-  border:1px solid #FFFFFF;
-  border-radius:1px;
-  padding:0;
-  margin:0;
-  background:transparent;
-  box-shadow:0 1px 4px #15271d55;
-}
-
-.photo-marker img {
-  display:block;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center;
-  margin:0;
-  padding:0;
-  border:0;
-}
-
-/* ESTADO INICIAL */
-#empty-state {
-  position:absolute;
-  z-index:440;
-  left:50%;
-  top:50%;
-  transform:translate(-50%,-50%);
-  width:min(300px,calc(100% - 44px));
-  padding:25px 22px;
-  border-radius:23px;
-  background:#F5F7EFF2;
-  border:1px solid white;
-  box-shadow:0 8px 30px #243c2b25;
-  text-align:center;
-}
-
-.empty-symbol {
-  font-size:31px;
-  margin-bottom:10px;
-}
-
-#empty-state h2 {
-  font-family:Georgia,serif;
-  font-size:21px;
-  font-weight:normal;
-  margin:0 0 9px;
-}
-
-#empty-state p {
-  color:var(--muted);
-  font-size:13px;
-  line-height:1.55;
-  margin:0 0 17px;
-}
-
-.primary {
-  border:0;
-  border-radius:14px;
-  background:var(--terra);
-  color:white;
-  padding:13px 18px;
-  font-weight:bold;
-  box-shadow:0 4px 11px #a84e3830;
-}
-
-.secondary {
-  border:1px solid var(--line);
-  border-radius:14px;
-  background:white;
-  color:var(--green);
-  padding:12px;
-  font-weight:bold;
-}
-
-/* NAVEGAÇÃO */
-nav {
-  height:81px;
-  flex-shrink:0;
-  background:var(--sage);
-  border-top:1px solid var(--line);
-  display:flex;
-  justify-content:space-around;
-  align-items:center;
-  padding:5px 5px max(8px,env(safe-area-inset-bottom));
-  z-index:600;
-}
-
-.nav-item {
-  flex:1;
-  border:0;
-  background:transparent;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:5px;
-  color:#718273;
-  font-size:10px;
-  letter-spacing:.2px;
-}
-
-.nav-icon {
-  font-size:21px;
-  line-height:24px;
-}
-
-.nav-item.active {
-  color:var(--green);
-  font-weight:bold;
-}
-
-.nav-item.add {
-  margin-top:-26px;
-}
-
-.nav-item.add .nav-icon {
-  width:57px;
-  height:57px;
-  display:grid;
-  place-items:center;
-  border-radius:20px;
-  border:5px solid var(--cream);
-  background:var(--terra);
-  color:white;
-  font-size:29px;
-  box-shadow:0 5px 13px #753e3033;
-}
-
-/* PAINÉIS */
-#panel {
-  position:absolute;
-  z-index:700;
-  inset:76px 0 81px;
-  background:var(--cream);
-  display:none;
-  overflow-y:auto;
-  padding:23px 20px;
-}
-
+#app {height:100dvh;max-width:760px;margin:auto;display:flex;flex-direction:column;position:relative;overflow:hidden;background:var(--cream)}
+header {height:76px;flex-shrink:0;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;background:var(--sage);border-bottom:1px solid var(--line);z-index:500}
+.brand {font-family:Georgia,serif;font-size:32px;letter-spacing:-1.4px;font-weight:normal;line-height:1}
+.subtitle {font-family:Georgia,serif;font-size:11px;letter-spacing:.5px;color:#647968;margin-top:5px}
+.profile-button {width:41px;height:41px;border-radius:50%;border:1px solid #aebfae;background:#edf3e9;color:var(--green);font-family:Georgia,serif;font-size:18px}
+#map-wrap {flex:1;min-height:0;position:relative;background:#d7e1d3}
+#map {width:100%;height:100%}
+.leaflet-control-attribution {font-size:9px!important}
+.map-top {position:absolute;z-index:450;top:16px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.location-pill {background:#F5F7EFED;border:1px solid white;border-radius:30px;padding:10px 15px;font-size:11px;color:var(--green);box-shadow:0 3px 13px #20352b20;pointer-events:auto}
+.layers-button,.map-control {width:43px;height:43px;border:1px solid white;border-radius:50%;background:#F5F7EFED;color:var(--green);font-size:20px;box-shadow:0 3px 12px #20352b20;pointer-events:auto}
+.map-bottom {position:absolute;z-index:450;right:16px;bottom:20px;display:grid;gap:9px}
+.leaflet-div-icon,.retalhos-photo-icon {background:transparent!important;border:0!important}
+.photo-marker {position:relative;display:flex;width:24px;height:32px;box-sizing:border-box;overflow:hidden;border:1px solid #fff;border-radius:1px;padding:0;margin:0;background:transparent;box-shadow:0 1px 4px #15271d55}
+.photo-marker img {display:block;width:100%;height:100%;object-fit:cover;object-position:center;margin:0;padding:0;border:0;max-width:none}
+#empty-state {position:absolute;z-index:440;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,calc(100% - 44px));padding:25px 22px;border-radius:23px;background:#F5F7EFF2;border:1px solid white;box-shadow:0 8px 30px #243c2b25;text-align:center}
+.empty-symbol {font-size:31px;margin-bottom:10px}
+#empty-state h2 {font-family:Georgia,serif;font-size:21px;font-weight:normal;margin:0 0 9px}
+#empty-state p {color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 17px}
+.primary {border:0;border-radius:14px;background:var(--terra);color:white;padding:13px 18px;font-weight:bold;box-shadow:0 4px 11px #a84e3830}
+.secondary {border:1px solid var(--line);border-radius:14px;background:white;color:var(--green);padding:12px;font-weight:bold}
+nav {height:81px;flex-shrink:0;background:var(--sage);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:5px 5px max(8px,env(safe-area-inset-bottom));z-index:600}
+.nav-item {flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:5px;color:#718273;font-size:10px;letter-spacing:.2px}
+.nav-icon {font-size:21px;line-height:24px}
+.nav-item.active {color:var(--green);font-weight:bold}
+.nav-item.add {margin-top:-26px}
+.nav-item.add .nav-icon {width:57px;height:57px;display:grid;place-items:center;border-radius:20px;border:5px solid var(--cream);background:var(--terra);color:white;font-size:29px;box-shadow:0 5px 13px #753e3033}
+#panel {position:absolute;z-index:700;inset:76px 0 81px;background:var(--cream);display:none;overflow-y:auto;padding:23px 20px}
 #panel.open {display:block}
-
-.panel-head {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-bottom:20px;
-}
-
-.panel-head h2 {
-  font-family:Georgia,serif;
-  font-size:27px;
-  font-weight:normal;
-  margin:0;
-}
-
-.close-button {
-  width:39px;
-  height:39px;
-  border:0;
-  border-radius:50%;
-  background:var(--sage);
-  color:var(--green);
-  font-size:22px;
-}
-
-.photo-grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
-}
-
-.memory-card {
-  background:white;
-  border:1px solid var(--line);
-  border-radius:17px;
-  overflow:hidden;
-}
-
-.memory-card img {
-  width:100%;
-  aspect-ratio:1.12;
-  object-fit:cover;
-  display:block;
-}
-
-.memory-info {
-  padding:10px;
-  font-size:11px;
-  color:var(--muted);
-}
-
-.memory-info strong {
-  display:block;
-  color:var(--green);
-  font-family:Georgia,serif;
-  font-size:14px;
-  font-weight:normal;
-  margin-bottom:5px;
-}
-
-.delete-button {
-  border:0;
-  border-radius:9px;
-  background:#f7e9e3;
-  color:#994b38;
-  padding:7px 9px;
-  margin-top:9px;
-  font-size:11px;
-}
-
-.empty-gallery {
-  text-align:center;
-  padding:48px 15px;
-  color:var(--muted);
-  line-height:1.6;
-  font-family:Georgia,serif;
-  font-size:16px;
-}
-
-.place-count {
-  color:var(--muted);
-  font-size:12px;
-  margin-bottom:15px;
-}
-
-/* NOVA MEMÓRIA */
-#modal {
-  position:absolute;
-  inset:0;
-  z-index:1000;
-  background:#1b3028a8;
-  display:none;
-  align-items:flex-end;
-  justify-content:center;
-}
-
+.panel-head {display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.panel-head h2 {font-family:Georgia,serif;font-size:27px;font-weight:normal;margin:0}
+.close-button {width:39px;height:39px;border:0;border-radius:50%;background:var(--sage);color:var(--green);font-size:22px}
+.photo-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.memory-card {position:relative;background:white;border:1px solid var(--line);border-radius:17px;overflow:hidden}
+.memory-card img {width:100%;aspect-ratio:1.12;object-fit:cover;display:block}
+.memory-info {padding:10px;font-size:11px;color:var(--muted)}
+.memory-info strong {display:block;color:var(--green);font-family:Georgia,serif;font-size:14px;font-weight:normal;margin-bottom:5px}
+.delete-button {border:0;border-radius:9px;background:#f7e9e3;color:#994b38;padding:7px 9px;margin-top:9px;font-size:11px}
+.empty-gallery {text-align:center;padding:48px 15px;color:var(--muted);line-height:1.6;font-family:Georgia,serif;font-size:16px}
+.place-count {color:var(--muted);font-size:12px;margin-bottom:15px}
+.year-heading {font-family:Georgia,serif;font-size:21px;font-weight:normal;margin:24px 0 11px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.memory-photo {cursor:pointer}
+.photo-date {position:absolute;top:8px;left:8px;padding:6px 9px;border-radius:8px;background:#20352bc9;color:white;font-size:10px;letter-spacing:.2px;backdrop-filter:blur(4px);pointer-events:none}
+.unlocated-folder {display:flex;align-items:center;gap:13px;padding:15px;margin-bottom:19px;border:1px solid #d8c1a9;border-radius:16px;background:#f8eee5;cursor:pointer}
+.folder-icon {font-size:27px}
+.unlocated-folder strong {display:block;font-family:Georgia,serif;font-size:17px;font-weight:normal;color:var(--green);margin-bottom:4px}
+.unlocated-folder small {color:var(--muted);font-size:11px}
+.unlocated-tools {padding:13px;margin:0 0 16px;background:white;border:1px solid var(--line);border-radius:15px}
+.unlocated-tools button {margin-top:9px;width:100%}
+.unlocated-tools input[type=checkbox] {width:21px;height:21px;accent-color:var(--terra)}
+.select-memory {position:absolute;right:8px;top:8px;z-index:3}
+#viewer {position:absolute;inset:0;z-index:1500;background:#101713f7;display:none;align-items:center;justify-content:center}
+#viewer.open {display:flex}
+#viewerImage {max-width:100%;max-height:100%;object-fit:contain}
+.viewer-close {position:absolute;top:max(18px,env(safe-area-inset-top));right:18px;width:43px;height:43px;border:0;border-radius:50%;background:#F5F7EFED;color:var(--green);font-size:27px;z-index:2}
+.viewer-arrow {position:absolute;top:50%;transform:translateY(-50%);width:43px;height:55px;border:0;border-radius:13px;background:#F5F7EFCC;color:var(--green);font-size:29px;z-index:2}
+#viewerPrev {left:10px} #viewerNext {right:10px}
+#viewerDate {position:absolute;top:max(22px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:8px 12px;border-radius:10px;background:#101713aa;color:white;font-size:12px;white-space:nowrap;z-index:2}
+#modal {position:absolute;inset:0;z-index:1000;background:#1b3028a8;display:none;align-items:flex-end;justify-content:center}
 #modal.open {display:flex}
-
-.sheet {
-  width:100%;
-  max-width:600px;
-  background:var(--cream);
-  border-radius:25px 25px 0 0;
-  padding:23px 21px max(25px,env(safe-area-inset-bottom));
-  max-height:90dvh;
-  overflow-y:auto;
-}
-
-.sheet h2 {
-  font-family:Georgia,serif;
-  font-size:25px;
-  font-weight:normal;
-  margin:0 0 8px;
-}
-
-.sheet-description {
-  color:var(--muted);
-  font-size:13px;
-  line-height:1.5;
-  margin:0 0 17px;
-}
-
+.sheet {width:100%;max-width:600px;background:var(--cream);border-radius:25px 25px 0 0;padding:23px 21px max(25px,env(safe-area-inset-bottom));max-height:90dvh;overflow-y:auto}
+.sheet h2 {font-family:Georgia,serif;font-size:25px;font-weight:normal;margin:0 0 8px}
+.sheet-description {color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 17px}
 #fileInput {display:none}
-
-#preview {
-  display:none;
-  width:100%;
-  max-height:180px;
-  object-fit:cover;
-  border-radius:15px;
-  margin:12px 0;
-}
-
-.field {
-  display:block;
-  font-size:12px;
-  font-weight:bold;
-  margin:15px 0 7px;
-}
-
-input[type=text],input[type=date] {
-  width:100%;
-  border:1px solid var(--line);
-  border-radius:13px;
-  background:white;
-  color:var(--green);
-  padding:13px;
-  outline-color:var(--terra);
-}
-
-.suggestions {
-  display:none;
-  margin-top:5px;
-  border:1px solid var(--line);
-  border-radius:12px;
-  background:white;
-  overflow:hidden;
-  max-height:180px;
-  overflow-y:auto;
-}
-
-.suggestions button {
-  display:block;
-  width:100%;
-  border:0;
-  border-bottom:1px solid #edf0e9;
-  background:white;
-  padding:11px 12px;
-  color:var(--green);
-  text-align:left;
-  font-size:12px;
-  line-height:1.4;
-}
-
+#preview {display:none;width:100%;max-height:180px;object-fit:cover;border-radius:15px;margin:12px 0}
+.field {display:block;font-size:12px;font-weight:bold;margin:15px 0 7px}
+input[type=text],input[type=date] {width:100%;border:1px solid var(--line);border-radius:13px;background:white;color:var(--green);padding:13px;outline-color:var(--terra)}
+.suggestions {display:none;margin-top:5px;border:1px solid var(--line);border-radius:12px;background:white;overflow:hidden;max-height:180px;overflow-y:auto}
+.suggestions button {display:block;width:100%;border:0;border-bottom:1px solid #edf0e9;background:white;padding:11px 12px;color:var(--green);text-align:left;font-size:12px;line-height:1.4}
 .suggestions button:last-child {border-bottom:0}
-
-.location-note {
-  margin-top:9px;
-  font-size:11px;
-  color:var(--muted);
-  line-height:1.5;
-}
-
-.sheet-actions {
-  display:flex;
-  gap:9px;
-  margin-top:18px;
-}
-
+.location-note {margin-top:9px;font-size:11px;color:var(--muted);line-height:1.5}
+.sheet-actions {display:flex;gap:9px;margin-top:18px}
 .sheet-actions button {flex:1}
-
-#toast {
-  position:absolute;
-  z-index:1200;
-  left:50%;
-  bottom:94px;
-  transform:translateX(-50%);
-  background:var(--green);
-  color:white;
-  padding:11px 16px;
-  border-radius:13px;
-  font-size:12px;
-  display:none;
-  max-width:90%;
-  text-align:center;
-  box-shadow:0 4px 15px #172a2240;
-}
-
-@media(min-width:700px) {
-  body {background:#e9eee6}
-  #app {box-shadow:0 0 45px #294a3920}
-}
+#toast {position:absolute;z-index:1600;left:50%;bottom:94px;transform:translateX(-50%);background:var(--green);color:white;padding:11px 16px;border-radius:13px;font-size:12px;display:none;max-width:90%;text-align:center;box-shadow:0 4px 15px #172a2240}
+@media(min-width:700px) {body{background:#e9eee6}#app{box-shadow:0 0 45px #294a3920}}
 </style>
 </head>
 
 <body>
 <div id="app">
-
 <header>
-  <div>
-    <div class="brand">Retalhos</div>
-    <div class="subtitle">O mundo feito de memórias</div>
-  </div>
+  <div><div class="brand">Retalhos</div><div class="subtitle">O mundo feito de memórias</div></div>
   <button class="profile-button" id="profileBtn" aria-label="Perfil">R</button>
 </header>
 
 <div id="map-wrap">
   <div id="map"></div>
-
   <div class="map-top">
-    <div class="location-pill">
-      <strong>Portugal</strong>
-      <span id="counter"> · Ainda sem memórias</span>
-    </div>
+    <div class="location-pill"><strong>Portugal</strong><span id="counter"> · Ainda sem memórias</span></div>
     <button class="layers-button" id="homeBtn" aria-label="Voltar a Portugal">◈</button>
   </div>
-
   <div class="map-bottom">
     <button class="map-control" id="locate" aria-label="A minha localização">◎</button>
     <button class="map-control" id="zoomIn" aria-label="Aumentar zoom">＋</button>
     <button class="map-control" id="zoomOut" aria-label="Diminuir zoom">−</button>
   </div>
-
   <div id="empty-state">
     <div class="empty-symbol">✳</div>
     <h2>O teu mundo começa aqui</h2>
@@ -584,68 +124,43 @@ input[type=text],input[type=date] {
 </div>
 
 <section id="panel">
-  <div class="panel-head">
-    <h2 id="panelTitle">Memórias</h2>
-    <button class="close-button" id="closePanel">×</button>
-  </div>
+  <div class="panel-head"><h2 id="panelTitle">Memórias</h2><button class="close-button" id="closePanel">×</button></div>
   <div id="panelContent"></div>
 </section>
 
+<div id="viewer" aria-label="Visualizador de fotografias">
+  <button class="viewer-close" id="viewerClose" aria-label="Fechar">×</button>
+  <button class="viewer-arrow" id="viewerPrev" aria-label="Fotografia anterior">‹</button>
+  <img id="viewerImage" alt="Fotografia ampliada">
+  <div id="viewerDate"></div>
+  <button class="viewer-arrow" id="viewerNext" aria-label="Fotografia seguinte">›</button>
+</div>
+
 <nav aria-label="Navegação principal">
-  <button class="nav-item active" data-tab="map">
-    <span class="nav-icon">⌖</span><span>Mapa</span>
-  </button>
-  <button class="nav-item" data-tab="memories">
-    <span class="nav-icon">▧</span><span>Memórias</span>
-  </button>
-  <button class="nav-item add" id="addBtn">
-    <span class="nav-icon">＋</span><span>Adicionar</span>
-  </button>
-  <button class="nav-item" data-tab="explore">
-    <span class="nav-icon">◎</span><span>Explorar</span>
-  </button>
-  <button class="nav-item" data-tab="profile">
-    <span class="nav-icon">◯</span><span>Perfil</span>
-  </button>
+  <button class="nav-item active" data-tab="map"><span class="nav-icon">⌖</span><span>Mapa</span></button>
+  <button class="nav-item" data-tab="memories"><span class="nav-icon">▧</span><span>Memórias</span></button>
+  <button class="nav-item add" id="addBtn"><span class="nav-icon">＋</span><span>Adicionar</span></button>
+  <button class="nav-item" data-tab="explore"><span class="nav-icon">◎</span><span>Explorar</span></button>
+  <button class="nav-item" data-tab="profile"><span class="nav-icon">◯</span><span>Perfil</span></button>
 </nav>
 
 <div id="modal">
   <div class="sheet">
     <h2>Uma nova memória</h2>
-    <p class="sheet-description">
-      Escolhe uma ou várias fotografias. Vamos aproveitar a localização GPS e a data original, quando existirem.
-    </p>
-
+    <p class="sheet-description">Escolhe uma ou várias fotografias. Vamos aproveitar a localização GPS e a data original, quando existirem.</p>
     <input id="fileInput" type="file" accept="image/*" multiple>
-
-    <button class="secondary" id="choosePhoto" style="width:100%">
-      Escolher fotografias do telemóvel
-    </button>
-
+    <button class="secondary" id="choosePhoto" style="width:100%">Escolher fotografias do telemóvel</button>
     <img id="preview" alt="Pré-visualização da fotografia">
-
     <label class="field" for="place">Onde foi este momento?</label>
     <input id="place" type="text" placeholder="Ex.: Tercena, Massamá, Praia das Maçãs...">
     <div id="placeSuggestions" class="suggestions"></div>
-
     <label class="field" for="captureDate">Data em que foi tirada</label>
     <input id="captureDate" type="date">
-
-    <button class="secondary" id="chooseMap" style="width:100%;margin-top:10px">
-      Escolher localização no mapa
-    </button>
-
-    <div class="location-note" id="locationNote">
-      Escreve o nome do local e escolhe uma sugestão, ou seleciona a localização diretamente no mapa.
-    </div>
-
-    <div class="sheet-actions">
-      <button class="secondary" id="cancel">Cancelar</button>
-      <button class="primary" id="save">Guardar memória</button>
-    </div>
+    <button class="secondary" id="chooseMap" style="width:100%;margin-top:10px">Escolher localização no mapa</button>
+    <div class="location-note" id="locationNote">Podes guardar sem localização e organizá-la mais tarde na pasta temporária.</div>
+    <div class="sheet-actions"><button class="secondary" id="cancel">Cancelar</button><button class="primary" id="save">Guardar memória</button></div>
   </div>
 </div>
-
 <div id="toast"></div>
 </div>
 
@@ -655,930 +170,590 @@ input[type=text],input[type=date] {
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-
-  let map;
-  let db;
-  let memories = [];
-  let pending = [];
-  let selectedLatLng = null;
-  let selectedPlaceId = null;
-  let choosingOnMap = false;
-  let previewUrl = null;
-  let galleryUrls = [];
-  let markerUrls = [];
-  let searchTimer = null;
-
-  const DB_NAME = 'retalhos-memorias-v1';
-  const STORE = 'memories';
+  let map, db, memories=[], pending=[], selectedLatLng=null, selectedPlaceId=null;
+  let choosingOnMap=false, assigningOnMap=false, previewUrl=null, galleryUrls=[], markerUrls=[], searchTimer=null;
+  let viewerItems=[], viewerIndex=0, viewerUrl=null, currentPlaceKey=null;
+  const DB_NAME='retalhos-memorias-v1', STORE='memories';
 
   function toast(message) {
-    const element = $('toast');
-    element.textContent = message;
-    element.style.display = 'block';
-    clearTimeout(toast.timer);
-    toast.timer = setTimeout(() => {
-      element.style.display = 'none';
-    },3000);
+    const element=$('toast'); element.textContent=message; element.style.display='block';
+    clearTimeout(toast.timer); toast.timer=setTimeout(()=>element.style.display='none',3000);
   }
 
   function openDB() {
-    return new Promise((resolve,reject) => {
-      const request = indexedDB.open(DB_NAME,1);
-
-      request.onupgradeneeded = () => {
-        if (!request.result.objectStoreNames.contains(STORE)) {
-          request.result.createObjectStore(STORE,{
-            keyPath:'id',
-            autoIncrement:true
-          });
-        }
+    return new Promise((resolve,reject)=>{
+      const request=indexedDB.open(DB_NAME,1);
+      request.onupgradeneeded=()=>{
+        if(!request.result.objectStoreNames.contains(STORE))
+          request.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});
       };
-
-      request.onsuccess = () => {
-        db = request.result;
-        resolve();
-      };
-
-      request.onerror = () => reject(request.error);
+      request.onsuccess=()=>{db=request.result;resolve()};
+      request.onerror=()=>reject(request.error);
     });
   }
 
   function allMemories() {
-    return new Promise((resolve,reject) => {
-      const request = db.transaction(STORE)
-        .objectStore(STORE).getAll();
-
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+    return new Promise((resolve,reject)=>{
+      const request=db.transaction(STORE).objectStore(STORE).getAll();
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
     });
   }
 
   function putMemory(item) {
-    return new Promise((resolve,reject) => {
-      const request = db.transaction(STORE,'readwrite')
-        .objectStore(STORE).add(item);
+    return new Promise((resolve,reject)=>{
+      const request=db.transaction(STORE,'readwrite').objectStore(STORE).add(item);
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+  }
 
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+  function updateMemory(item) {
+    return new Promise((resolve,reject)=>{
+      const request=db.transaction(STORE,'readwrite').objectStore(STORE).put(item);
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
     });
   }
 
   function deleteMemory(id) {
-    return new Promise((resolve,reject) => {
-      const request = db.transaction(STORE,'readwrite')
-        .objectStore(STORE).delete(id);
-
-      request.onsuccess = resolve;
-      request.onerror = () => reject(request.error);
+    return new Promise((resolve,reject)=>{
+      const request=db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);
+      request.onsuccess=resolve;
+      request.onerror=()=>reject(request.error);
     });
   }
 
   function escapeHtml(value) {
-    return String(value || '').replace(/[&<>"']/g,char => ({
-      '&':'&amp;',
-      '<':'&lt;',
-      '>':'&gt;',
-      '"':'&quot;',
-      "'":'&#39;'
-    }[char]));
+    return String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   }
 
   function normalizePlace(value) {
-    return String(value || 'Lugar por identificar')
-      .trim()
-      .toLocaleLowerCase('pt-PT')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g,'');
+    return String(value||'Lugar por identificar').trim().toLocaleLowerCase('pt-PT')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   }
 
   function groupKey(memory) {
-    return memory.placeId
-      ? 'osm:' + memory.placeId
-      : 'name:' + normalizePlace(memory.place);
+    return memory.placeId ? 'osm:'+memory.placeId : 'name:'+normalizePlace(memory.place);
   }
 
   function captureTime(memory) {
-    return Number(memory.captureDate || memory.createdAt || 0);
+    return Number(memory.captureDate||memory.createdAt||0);
   }
 
   function sortedNewest(items) {
-    return [...items].sort((a,b) =>
-      captureTime(b) - captureTime(a) ||
-      Number(b.createdAt || 0) - Number(a.createdAt || 0)
-    );
+    return [...items].sort((a,b)=>captureTime(b)-captureTime(a)||Number(b.createdAt||0)-Number(a.createdAt||0));
   }
 
-  // Aceita coordenadas numéricas ou guardadas como texto.
   function memoryPosition(memory) {
-    const lat = Number(
-      memory.lat ??
-      memory.latitude ??
-      memory.coordinates?.lat ??
-      memory.location?.lat
-    );
-
-    const lng = Number(
-      memory.lng ??
-      memory.longitude ??
-      memory.coordinates?.lng ??
-      memory.coordinates?.lon ??
-      memory.location?.lng ??
-      memory.location?.lon
-    );
-
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
-        lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      return null;
-    }
-
+    const lat=Number(memory.lat??memory.latitude??memory.coordinates?.lat??memory.location?.lat);
+    const lng=Number(memory.lng??memory.longitude??memory.coordinates?.lng??memory.coordinates?.lon??memory.location?.lng??memory.location?.lon);
+    if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180) return null;
     return {lat,lng};
   }
 
   function groupedPlaces() {
-    const groups = new Map();
-
-    memories.forEach(memory => {
-      if (!memoryPosition(memory)) return;
-
-      const key = groupKey(memory);
-
-      if (!groups.has(key)) groups.set(key,[]);
+    const groups=new Map();
+    memories.forEach(memory=>{
+      if(!memoryPosition(memory)) return;
+      const key=groupKey(memory);
+      if(!groups.has(key)) groups.set(key,[]);
       groups.get(key).push(memory);
     });
-
-    return [...groups.entries()].map(([key,items]) => {
-      const sorted = sortedNewest(items);
-
-      return {
-        key,
-        items:sorted,
-        latest:sorted[0],
-        place:sorted[0].place || 'Lugar por identificar'
-      };
+    return [...groups.entries()].map(([key,items])=>{
+      const sorted=sortedNewest(items);
+      return {key,items:sorted,latest:sorted[0],place:sorted[0].place||'Lugar por identificar'};
     });
   }
 
   function photoBlobOf(memory) {
-    return memory.blob ||
-      memory.photoBlob ||
-      memory.imageBlob ||
-      memory.photo ||
-      memory.image ||
-      null;
-  }
-
-  function photoIcon(memory,key) {
-    const photoBlob = photoBlobOf(memory);
-
-    if (!(photoBlob instanceof Blob)) {
-      console.warn('Memória sem ficheiro de imagem reconhecido:',memory);
-
-      return L.divIcon({
-        className:'retalhos-photo-icon',
-        iconSize:[24,32],
-        iconAnchor:[12,16],
-        html:'<div class="photo-marker"></div>'
-      });
-    }
-
-    const url = URL.createObjectURL(photoBlob);
-    markerUrls.push(url);
-
-    return L.divIcon({
-      className:'retalhos-photo-icon',
-      iconSize:[24,32],
-      iconAnchor:[12,16],
-      html:
-        '<div class="photo-marker">' +
-        '<img src="' + url + '" alt="">' +
-        '</div>'
-    });
-  }
-
-  function drawMemories() {
-    if (!map) return;
-
-    map.eachLayer(layer => {
-      if (layer instanceof L.Marker) {
-        map.removeLayer(layer);
-      }
-    });
-
-    markerUrls.forEach(url => URL.revokeObjectURL(url));
-    markerUrls = [];
-
-    const places = groupedPlaces();
-
-    places.forEach(group => {
-      const memory = group.latest;
-      const position = memoryPosition(memory);
-
-      if (!position) return;
-
-      const marker = L.marker(
-        [position.lat,position.lng],
-        {
-          icon:photoIcon(memory,group.key),
-          title:group.place,
-          riseOnHover:true
-        }
-      ).addTo(map);
-
-      marker.on('click',() => showPlaceGallery(group.key));
-    });
-
-    $('counter').textContent = memories.length
-      ? ' · ' + memories.length +
-        (memories.length === 1 ? ' memória' : ' memórias')
-      : ' · Ainda sem memórias';
-
-    $('empty-state').style.display =
-      places.length ? 'none' : 'block';
-
-    console.log(
-      'Retalhos carregados:',
-      places.length,
-      'locais;',
-      memories.length,
-      'fotografias.'
-    );
+    return memory.blob||memory.photoBlob||memory.imageBlob||memory.photo||memory.image||null;
   }
 
   function formatDate(timestamp) {
-    if (!timestamp) return 'Data desconhecida';
-
-    return new Date(timestamp).toLocaleDateString('pt-PT');
+    if(!timestamp) return 'Data desconhecida';
+    return new Date(timestamp).toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric'});
   }
 
-  function showPlaceGallery(key) {
-    const group = groupedPlaces().find(item => item.key === key);
-    if (!group) return;
-
-    $('map-wrap').style.display = 'none';
-    $('panel').classList.add('open');
-    $('panelTitle').textContent = group.place;
-
-    renderPlaceGallery(key);
+  function dateYear(timestamp) {
+    if(!timestamp) return 'Sem data';
+    return String(new Date(timestamp).getFullYear());
   }
 
-  function renderPlaceGallery(key) {
-    const group = groupedPlaces().find(item => item.key === key);
-    const items = group ? group.items : [];
+  function photoIcon(memory) {
+    const blob=photoBlobOf(memory);
+    if(!(blob instanceof Blob)) return L.divIcon({className:'retalhos-photo-icon',iconSize:[24,32],iconAnchor:[12,16],html:'<div class="photo-marker"></div>'});
+    const url=URL.createObjectURL(blob); markerUrls.push(url);
+    return L.divIcon({className:'retalhos-photo-icon',iconSize:[24,32],iconAnchor:[12,16],html:'<div class="photo-marker"><img src="'+url+'" alt=""></div>'});
+  }
 
-    galleryUrls.forEach(url => URL.revokeObjectURL(url));
-    galleryUrls = [];
-
-    $('panelContent').innerHTML = items.length
-      ? '<div class="place-count">' +
-        items.length +
-        (items.length === 1 ? ' memória deste local' : ' memórias deste local') +
-        '</div><div class="photo-grid">' +
-        items.map(memory =>
-          '<article class="memory-card">' +
-            '<img data-photo="' + memory.id + '" alt="">' +
-            '<div class="memory-info">' +
-              '<strong>' + escapeHtml(memory.place) + '</strong>' +
-              formatDate(captureTime(memory)) +
-              '<br><button class="delete-button" data-delete="' + memory.id + '">' +
-              'Apagar memória</button>' +
-            '</div>' +
-          '</article>'
-        ).join('') +
-        '</div>'
-      : '<div class="empty-gallery">Ainda não há fotografias neste local.</div>';
-
-    items.forEach(memory => {
-      const image = $('panelContent').querySelector(
-        '[data-photo="' + memory.id + '"]'
-      );
-
-      const blob = photoBlobOf(memory);
-
-      if (image && blob instanceof Blob) {
-        const url = URL.createObjectURL(blob);
-        galleryUrls.push(url);
-        image.src = url;
-      }
+  function drawMemories() {
+    if(!map) return;
+    map.eachLayer(layer=>{if(layer instanceof L.Marker) map.removeLayer(layer)});
+    markerUrls.forEach(url=>URL.revokeObjectURL(url)); markerUrls=[];
+    const places=groupedPlaces();
+    places.forEach(group=>{
+      const position=memoryPosition(group.latest);
+      if(!position) return;
+      const marker=L.marker([position.lat,position.lng],{icon:photoIcon(group.latest),title:group.place,riseOnHover:true}).addTo(map);
+      marker.on('click',()=>showPlaceGallery(group.key));
     });
-
-    $('panelContent').querySelectorAll('[data-delete]')
-      .forEach(button => {
-        button.onclick = async () => {
-          if (!confirm('Apagar esta memória deste dispositivo?')) return;
-
-          await deleteMemory(Number(button.dataset.delete));
-          memories = await allMemories();
-          drawMemories();
-          renderPlaceGallery(key);
-        };
-      });
+    $('counter').textContent=memories.length?' · '+memories.length+(memories.length===1?' memória':' memórias'):' · Ainda sem memórias';
+    $('empty-state').style.display=places.length?'none':'block';
   }
 
   function initMap() {
-    map = L.map('map',{
-      zoomControl:false,
-      preferCanvas:true
-    }).setView([39.55,-8.0],6);
-
-    L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      {
-        maxZoom:19,
-        attribution:'Tiles © Esri'
+    map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([39.55,-8.0],6);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
+    map.on('click',event=>{
+      if(assigningOnMap) {
+        selectedLatLng=event.latlng; selectedPlaceId=null; assigningOnMap=false;
+        $('assignPlace').value='Local escolhido no mapa';
+        $('assignPlace').dataset.mapName='1';
+        toast('Local selecionado. Agora associa as fotografias.');
+        return;
       }
-    ).addTo(map);
-
-    map.on('click',event => {
-      if (!choosingOnMap) return;
-
-      selectedLatLng = event.latlng;
-      selectedPlaceId = null;
-      choosingOnMap = false;
+      if(!choosingOnMap) return;
+      selectedLatLng=event.latlng; selectedPlaceId=null; choosingOnMap=false;
       $('modal').classList.add('open');
-
-      $('locationNote').textContent =
-        'Localização escolhida manualmente no mapa. Escreve também o nome do local.';
-
+      $('locationNote').textContent='Localização escolhida manualmente no mapa. Escreve também o nome do local.';
       toast('Localização selecionada.');
     });
   }
 
-  function localToday() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth()+1).padStart(2,'0');
-    const day = String(now.getDate()).padStart(2,'0');
+  function openViewer(items,index) {
+    viewerItems=items; viewerIndex=index; renderViewer();
+    $('viewer').classList.add('open');
+  }
 
-    return year + '-' + month + '-' + day;
+  function renderViewer() {
+    const memory=viewerItems[viewerIndex];
+    if(!memory) return;
+    if(viewerUrl) URL.revokeObjectURL(viewerUrl);
+    const blob=photoBlobOf(memory);
+    if(blob instanceof Blob) {
+      viewerUrl=URL.createObjectURL(blob);
+      $('viewerImage').src=viewerUrl;
+    } else $('viewerImage').removeAttribute('src');
+    $('viewerDate').textContent=formatDate(captureTime(memory));
+    $('viewerPrev').style.visibility=viewerItems.length>1?'visible':'hidden';
+    $('viewerNext').style.visibility=viewerItems.length>1?'visible':'hidden';
+  }
+
+  function closeViewer() {
+    $('viewer').classList.remove('open');
+    if(viewerUrl) URL.revokeObjectURL(viewerUrl);
+    viewerUrl=null; $('viewerImage').removeAttribute('src');
+  }
+
+  $('viewerClose').onclick=closeViewer;
+  $('viewerPrev').onclick=()=>{
+    if(!viewerItems.length) return;
+    viewerIndex=(viewerIndex-1+viewerItems.length)%viewerItems.length; renderViewer();
+  };
+  $('viewerNext').onclick=()=>{
+    if(!viewerItems.length) return;
+    viewerIndex=(viewerIndex+1)%viewerItems.length; renderViewer();
+  };
+  document.addEventListener('keydown',event=>{
+    if(!$('viewer').classList.contains('open')) return;
+    if(event.key==='Escape') closeViewer();
+    if(event.key==='ArrowLeft') $('viewerPrev').click();
+    if(event.key==='ArrowRight') $('viewerNext').click();
+  });
+
+  function showPlaceGallery(key) {
+    const group=groupedPlaces().find(item=>item.key===key);
+    if(!group) return;
+    currentPlaceKey=key;
+    $('map-wrap').style.display='none';
+    $('panel').classList.add('open');
+    $('panelTitle').textContent=group.place;
+    renderPlaceGallery(key);
+  }
+
+  function renderPlaceGallery(key) {
+    const group=groupedPlaces().find(item=>item.key===key);
+    const items=group?sortedNewest(group.items):[];
+    galleryUrls.forEach(url=>URL.revokeObjectURL(url)); galleryUrls=[];
+    const years=new Map();
+    items.forEach(memory=>{
+      const year=dateYear(captureTime(memory));
+      if(!years.has(year)) years.set(year,[]);
+      years.get(year).push(memory);
+    });
+
+    $('panelContent').innerHTML=items.length
+      ? '<div class="place-count">'+items.length+(items.length===1?' memória deste local':' memórias deste local')+'</div>'+
+        [...years.entries()].map(([year,yearItems])=>
+          '<section><h3 class="year-heading">'+escapeHtml(year)+'</h3><div class="photo-grid">'+
+          yearItems.map(memory=>{
+            const index=items.findIndex(item=>item.id===memory.id);
+            return '<article class="memory-card memory-photo" data-view-index="'+index+'">'+
+              '<img data-photo="'+memory.id+'" alt=""><span class="photo-date">'+formatDate(captureTime(memory))+'</span>'+
+              '<div class="memory-info"><strong>'+escapeHtml(memory.place||group.place)+'</strong>'+
+              '<button class="delete-button" data-delete="'+memory.id+'">Apagar memória</button></div></article>';
+          }).join('')+'</div></section>'
+        ).join('')
+      : '<div class="empty-gallery">Ainda não há fotografias neste local.</div>';
+
+    items.forEach(memory=>{
+      const image=$('panelContent').querySelector('[data-photo="'+memory.id+'"]');
+      const blob=photoBlobOf(memory);
+      if(image&&blob instanceof Blob) {const url=URL.createObjectURL(blob);galleryUrls.push(url);image.src=url}
+    });
+
+    $('panelContent').querySelectorAll('[data-view-index]').forEach(card=>{
+      card.onclick=event=>{
+        if(event.target.closest('[data-delete]')) return;
+        openViewer(items,Number(card.dataset.viewIndex));
+      };
+    });
+    $('panelContent').querySelectorAll('[data-delete]').forEach(button=>{
+      button.onclick=async event=>{
+        event.stopPropagation();
+        if(!confirm('Apagar esta memória deste dispositivo?')) return;
+        await deleteMemory(Number(button.dataset.delete));
+        memories=await allMemories(); drawMemories(); renderPlaceGallery(key);
+      };
+    });
+  }
+
+  function unlocatedMemories() {
+    return sortedNewest(memories.filter(memory=>!memoryPosition(memory)));
+  }
+
+  function renderUnlocatedFolder() {
+    const items=unlocatedMemories();
+    galleryUrls.forEach(url=>URL.revokeObjectURL(url)); galleryUrls=[];
+    $('panelTitle').textContent='Sem localização ou a localizar';
+
+    $('panelContent').innerHTML=items.length
+      ? '<div class="unlocated-tools"><strong>Organizar fotografias</strong>'+
+        '<p class="location-note">Seleciona as fotografias que pertencem ao mesmo local. Depois pesquisa o local ou escolhe-o no mapa.</p>'+
+        '<label class="field" for="assignPlace">Local das fotografias selecionadas</label>'+
+        '<input id="assignPlace" type="text" placeholder="Ex.: Lamego, Praia das Maçãs…">'+
+        '<div id="assignSuggestions" class="suggestions"></div>'+
+        '<button class="secondary" id="assignMap">Escolher local no mapa</button>'+
+        '<button class="primary" id="assignSelected">Associar fotografias selecionadas</button></div>'+
+        '<div class="photo-grid">'+items.map(memory=>
+          '<article class="memory-card memory-photo" data-unlocated-card="'+memory.id+'">'+
+          '<input class="select-memory" type="checkbox" data-unlocated-check value="'+memory.id+'">'+
+          '<img data-unlocated-photo="'+memory.id+'" alt=""><span class="photo-date">'+formatDate(captureTime(memory))+'</span>'+
+          '<div class="memory-info"><strong>'+escapeHtml(memory.name||'Fotografia')+'</strong></div></article>'
+        ).join('')+'</div>'
+      : '<div class="empty-gallery">Não há fotografias por localizar. As fotografias sem GPS aparecerão aqui.</div>';
+
+    items.forEach(memory=>{
+      const image=$('panelContent').querySelector('[data-unlocated-photo="'+memory.id+'"]');
+      const blob=photoBlobOf(memory);
+      if(image&&blob instanceof Blob) {const url=URL.createObjectURL(blob);galleryUrls.push(url);image.src=url}
+    });
+
+    $('panelContent').querySelectorAll('[data-unlocated-card]').forEach((card,index)=>{
+      card.onclick=event=>{
+        if(event.target.matches('input')) return;
+        openViewer(items,index);
+      };
+    });
+    if(!items.length) return;
+
+    const field=$('assignPlace');
+    let timer=null;
+    field.addEventListener('input',()=>{
+      delete field.dataset.mapName;
+      selectedLatLng=null; selectedPlaceId=null;
+      clearTimeout(timer);
+      const query=field.value.trim(),box=$('assignSuggestions');
+      if(query.length<3) {box.style.display='none';return}
+      timer=setTimeout(async()=>{
+        try {
+          const response=await fetch('https://photon.komoot.io/api/?lang=pt&limit=7&q='+encodeURIComponent(query));
+          const data=await response.json(); box.innerHTML='';
+          (data.features||[]).forEach(feature=>{
+            const p=feature.properties||{},coords=feature.geometry.coordinates;
+            const name=p.name||p.locality||p.city||p.county||query;
+            const context=[p.city,p.county,p.state].filter(Boolean).join(', ');
+            const button=document.createElement('button'); button.type='button';
+            button.textContent=context?name+' · '+context:name;
+            button.onclick=()=>{
+              field.value=name; selectedLatLng={lat:Number(coords[1]),lng:Number(coords[0])};
+              selectedPlaceId=p.osm_id?String(p.osm_type||'place')+'-'+p.osm_id:null;
+              box.style.display='none'; field.dataset.mapName='0';
+            };
+            box.appendChild(button);
+          });
+          box.style.display=box.children.length?'block':'none';
+        } catch(error) {box.style.display='none';toast('Não foi possível pesquisar o local.')}
+      },650);
+    });
+
+    $('assignMap').onclick=()=>{
+      $('panel').classList.remove('open'); $('map-wrap').style.display='block';
+      assigningOnMap=true; toast('Toca no mapa para escolher o local.');
+    };
+
+    $('assignSelected').onclick=async()=>{
+      const selected=[...$('panelContent').querySelectorAll('[data-unlocated-check]:checked')].map(input=>Number(input.value));
+      if(!selected.length) {toast('Seleciona primeiro as fotografias.');return}
+      if(!selectedLatLng) {toast('Escolhe primeiro um local nas sugestões ou no mapa.');return}
+      const place=field.value.trim();
+      if(!place) {toast('Indica o nome do local.');return}
+      for(const id of selected) {
+        const memory=memories.find(item=>Number(item.id)===id);
+        if(!memory) continue;
+        await updateMemory({...memory,place,placeId:selectedPlaceId||null,lat:selectedLatLng.lat,lng:selectedLatLng.lng});
+      }
+      memories=await allMemories(); drawMemories();
+      toast(selected.length+' fotografias associadas a '+place+'.');
+      showPanel('memories');
+    };
+  }
+
+  function localToday() {
+    const now=new Date();
+    return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   }
 
   function openModal() {
-    pending = [];
-    selectedLatLng = null;
-    selectedPlaceId = null;
-    choosingOnMap = false;
-
-    $('fileInput').value = '';
-    $('place').value = '';
-    $('captureDate').value = localToday();
-    $('placeSuggestions').style.display = 'none';
-    $('preview').style.display = 'none';
-
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-      previewUrl = null;
-    }
-
-    $('locationNote').textContent =
-      'Escreve o nome do local e escolhe uma sugestão, ou seleciona a localização diretamente no mapa.';
-
+    pending=[]; selectedLatLng=null; selectedPlaceId=null; choosingOnMap=false;
+    $('fileInput').value=''; $('place').value=''; $('captureDate').value=localToday();
+    $('placeSuggestions').style.display='none'; $('preview').style.display='none';
+    if(previewUrl) {URL.revokeObjectURL(previewUrl);previewUrl=null}
+    $('locationNote').textContent='Podes guardar sem localização e organizá-la mais tarde na pasta “Sem localização ou a localizar”.';
     $('modal').classList.add('open');
   }
 
   function closeModal() {
-    $('modal').classList.remove('open');
-    choosingOnMap = false;
+    $('modal').classList.remove('open'); choosingOnMap=false;
   }
 
-  $('addBtn').onclick = openModal;
-  $('firstAdd').onclick = openModal;
-  $('choosePhoto').onclick = () => $('fileInput').click();
-  $('cancel').onclick = closeModal;
+  $('addBtn').onclick=openModal;
+  $('firstAdd').onclick=openModal;
+  $('choosePhoto').onclick=()=>$('fileInput').click();
+  $('cancel').onclick=closeModal;
 
-  $('chooseMap').onclick = () => {
-    if (!pending.length) {
-      toast('Escolhe primeiro uma fotografia.');
-      return;
-    }
-
-    $('modal').classList.remove('open');
-    choosingOnMap = true;
+  $('chooseMap').onclick=()=>{
+    if(!pending.length) {toast('Escolhe primeiro uma fotografia.');return}
+    $('modal').classList.remove('open'); choosingOnMap=true;
     toast('Toca no mapa no local pretendido.');
   };
 
-  // Pesquisa de locais com Photon e alternativa Nominatim.
-  let activeSearchController = null;
-
-  $('place').addEventListener('input',() => {
-    const query = $('place').value.trim();
-
-    selectedPlaceId = null;
-    clearTimeout(searchTimer);
-
-    if (activeSearchController) {
-      activeSearchController.abort();
-      activeSearchController = null;
-    }
-
-    const box = $('placeSuggestions');
-
-    if (query.length < 3) {
-      box.style.display = 'none';
-      box.innerHTML = '';
-      return;
-    }
-
-    searchTimer = setTimeout(async () => {
-      const searchedText = query;
-      const controller = new AbortController();
-      activeSearchController = controller;
-
-      box.innerHTML = '';
-      const loading = document.createElement('button');
-      loading.type = 'button';
-      loading.disabled = true;
-      loading.textContent = 'A procurar locais…';
-      box.appendChild(loading);
-      box.style.display = 'block';
-
+  let activeSearchController=null;
+  $('place').addEventListener('input',()=>{
+    const query=$('place').value.trim();
+    selectedPlaceId=null; clearTimeout(searchTimer);
+    if(activeSearchController) {activeSearchController.abort();activeSearchController=null}
+    const box=$('placeSuggestions');
+    if(query.length<3) {box.style.display='none';box.innerHTML='';return}
+    searchTimer=setTimeout(async()=>{
+      const searchedText=query,controller=new AbortController();activeSearchController=controller;
+      box.innerHTML='<button type="button" disabled>A procurar locais…</button>';box.style.display='block';
       try {
-        let results = [];
-
+        let results=[];
         try {
-          const photonUrl =
-            'https://photon.komoot.io/api/?lang=pt&limit=7&q=' +
-            encodeURIComponent(searchedText);
-
-          const response = await fetch(photonUrl,{
-            signal:controller.signal
-          });
-
-          if (response.ok) {
-            const data = await response.json();
-
-            results = (data.features || []).map(feature => {
-              const props = feature.properties || {};
-              const coordinates = feature.geometry &&
-                feature.geometry.coordinates;
-
-              if (!coordinates || coordinates.length < 2) return null;
-
-              return {
-                name:props.name || props.locality || props.city ||
-                  props.county || searchedText,
-                context:[
-                  props.city,
-                  props.county,
-                  props.state,
-                  props.country
-                ].filter(Boolean),
-                lat:Number(coordinates[1]),
-                lng:Number(coordinates[0]),
-                placeId:props.osm_id
-                  ? String(props.osm_type || 'place') + '-' + String(props.osm_id)
-                  : null
-              };
+          const response=await fetch('https://photon.komoot.io/api/?lang=pt&limit=7&q='+encodeURIComponent(searchedText),{signal:controller.signal});
+          if(response.ok) {
+            const data=await response.json();
+            results=(data.features||[]).map(feature=>{
+              const p=feature.properties||{},c=feature.geometry?.coordinates;
+              if(!c||c.length<2) return null;
+              return {name:p.name||p.locality||p.city||p.county||searchedText,context:[p.city,p.county,p.state,p.country].filter(Boolean),lat:Number(c[1]),lng:Number(c[0]),placeId:p.osm_id?String(p.osm_type||'place')+'-'+String(p.osm_id):null};
             }).filter(Boolean);
           }
-        } catch (error) {
-          if (error.name === 'AbortError') return;
-        }
-
-        if (!results.length) {
-          const nominatimUrl =
-            'https://nominatim.openstreetmap.org/search?format=jsonv2' +
-            '&addressdetails=1&limit=7&accept-language=pt-PT&q=' +
-            encodeURIComponent(searchedText);
-
-          const response = await fetch(nominatimUrl,{
-            signal:controller.signal,
-            headers:{'Accept':'application/json'}
-          });
-
-          if (response.ok) {
-            const data = await response.json();
-
-            results = data.map(item => {
-              const address = item.address || {};
-              const name = address.village ||
-                address.town ||
-                address.city ||
-                address.hamlet ||
-                address.suburb ||
-                address.neighbourhood ||
-                item.name ||
-                searchedText;
-
-              return {
-                name,
-                context:[
-                  address.city || address.town || address.municipality,
-                  address.county || address.state_district,
-                  address.state,
-                  address.country
-                ].filter(Boolean),
-                lat:Number(item.lat),
-                lng:Number(item.lon),
-                placeId:item.osm_id
-                  ? String(item.osm_type || 'place') + '-' + String(item.osm_id)
-                  : null
-              };
-            }).filter(item =>
-              Number.isFinite(item.lat) && Number.isFinite(item.lng)
-            );
+        } catch(error) {if(error.name==='AbortError') return}
+        if(!results.length) {
+          const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=7&accept-language=pt-PT&q='+encodeURIComponent(searchedText);
+          const response=await fetch(url,{signal:controller.signal});
+          if(response.ok) {
+            const data=await response.json();
+            results=data.map(item=>{
+              const a=item.address||{};
+              return {name:a.village||a.town||a.city||a.hamlet||a.suburb||a.neighbourhood||item.name||searchedText,context:[a.city||a.town||a.municipality,a.county||a.state_district,a.state,a.country].filter(Boolean),lat:Number(item.lat),lng:Number(item.lon),placeId:item.osm_id?String(item.osm_type||'place')+'-'+String(item.osm_id):null};
+            }).filter(item=>Number.isFinite(item.lat)&&Number.isFinite(item.lng));
           }
         }
-
-        if ($('place').value.trim() !== searchedText) return;
-
-        box.innerHTML = '';
-
-        if (!results.length) {
-          const none = document.createElement('button');
-          none.type = 'button';
-          none.disabled = true;
-          none.textContent = 'Não encontrámos esse local. Experimenta escrever mais ou menos palavras.';
-          box.appendChild(none);
-          box.style.display = 'block';
-          return;
-        }
-
-        results.forEach(result => {
-          const context = [...new Set(result.context)]
-            .filter(value => value && value !== result.name)
-            .slice(0,2)
-            .join(', ');
-
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.textContent = context
-            ? result.name + ' · ' + context
-            : result.name;
-
-          button.onclick = () => {
-            $('place').value = result.name;
-
-            selectedLatLng = {
-              lat:result.lat,
-              lng:result.lng
-            };
-
-            selectedPlaceId = result.placeId;
-            box.style.display = 'none';
-
-            $('locationNote').textContent =
-              'Local selecionado: ' + button.textContent;
-
-            map.setView(
-              [selectedLatLng.lat,selectedLatLng.lng],
-              14
-            );
+        if($('place').value.trim()!==searchedText) return;
+        box.innerHTML='';
+        if(!results.length) {box.innerHTML='<button type="button" disabled>Não encontrámos esse local. Experimenta outra pesquisa.</button>';return}
+        results.forEach(result=>{
+          const context=[...new Set(result.context)].filter(v=>v&&v!==result.name).slice(0,2).join(', ');
+          const button=document.createElement('button');button.type='button';
+          button.textContent=context?result.name+' · '+context:result.name;
+          button.onclick=()=>{
+            $('place').value=result.name;selectedLatLng={lat:result.lat,lng:result.lng};selectedPlaceId=result.placeId;
+            box.style.display='none';$('locationNote').textContent='Local selecionado: '+button.textContent;
+            map.setView([selectedLatLng.lat,selectedLatLng.lng],14);
           };
-
           box.appendChild(button);
         });
-
-        box.style.display = 'block';
-
-      } catch (error) {
-        if (error.name === 'AbortError') return;
-
-        box.innerHTML = '';
-        const failed = document.createElement('button');
-        failed.type = 'button';
-        failed.disabled = true;
-        failed.textContent = 'Pesquisa temporariamente indisponível. Tenta novamente ou escolhe no mapa.';
-        box.appendChild(failed);
-        box.style.display = 'block';
+        box.style.display='block';
+      } catch(error) {
+        if(error.name==='AbortError') return;
+        box.innerHTML='<button type="button" disabled>Pesquisa temporariamente indisponível. Tenta novamente ou escolhe no mapa.</button>';
+        box.style.display='block';
       }
     },850);
   });
 
   function exifDateToTimestamp(value) {
-    if (!value) return null;
-
-    const date = value instanceof Date
-      ? value
-      : new Date(value);
-
-    if (isNaN(date.getTime())) return null;
-
-    return date.getTime();
+    if(!value) return null;
+    const date=value instanceof Date?value:new Date(value);
+    return isNaN(date.getTime())?null:date.getTime();
   }
 
   async function getPhotoMetadata(file) {
-    try {
-      const data = await exifr.parse(file,[
-        'DateTimeOriginal',
-        'CreateDate',
-        'GPSLatitude',
-        'GPSLongitude'
-      ]);
-
-      return data || {};
-    } catch (error) {
-      return {};
-    }
+    try {return await exifr.parse(file,['DateTimeOriginal','CreateDate','GPSLatitude','GPSLongitude'])||{}}
+    catch(error) {return {}}
   }
 
-  $('fileInput').addEventListener('change',async event => {
-    pending = [...event.target.files].filter(file =>
-      file.type.startsWith('image/')
-    );
-
-    if (!pending.length) return;
-
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-
-    previewUrl = URL.createObjectURL(pending[0]);
-    $('preview').src = previewUrl;
-    $('preview').style.display = 'block';
-
-    const metadata = await getPhotoMetadata(pending[0]);
-
-    const originalDate = exifDateToTimestamp(
-      metadata.DateTimeOriginal || metadata.CreateDate
-    );
-
-    if (originalDate) {
-      const date = new Date(originalDate);
-
-      const localDate = new Date(
-        date.getTime() - date.getTimezoneOffset()*60000
-      ).toISOString().slice(0,10);
-
-      $('captureDate').value = localDate;
+  $('fileInput').addEventListener('change',async event=>{
+    pending=[...event.target.files].filter(file=>file.type.startsWith('image/'));
+    if(!pending.length) return;
+    if(previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl=URL.createObjectURL(pending[0]);$('preview').src=previewUrl;$('preview').style.display='block';
+    const metadata=await getPhotoMetadata(pending[0]);
+    const originalDate=exifDateToTimestamp(metadata.DateTimeOriginal||metadata.CreateDate);
+    if(originalDate) {
+      const date=new Date(originalDate);
+      $('captureDate').value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
     }
-
-    let gpsFound = false;
-
+    let gpsFound=false;
     try {
-      const gps = await exifr.gps(pending[0]);
-
-      if (gps &&
-          Number.isFinite(gps.latitude) &&
-          Number.isFinite(gps.longitude)) {
-        selectedLatLng = {
-          lat:gps.latitude,
-          lng:gps.longitude
-        };
-
-        gpsFound = true;
+      const gps=await exifr.gps(pending[0]);
+      if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude)) {
+        selectedLatLng={lat:gps.latitude,lng:gps.longitude};gpsFound=true;
       }
-    } catch (error) {}
-
-    if (pending.length > 1) {
-      $('locationNote').textContent =
-        'Cada fotografia com GPS será localizada individualmente. As restantes usarão o local escolhido.';
-
-      toast(pending.length + ' fotografias selecionadas.');
-
-    } else if (gpsFound) {
-      $('locationNote').textContent =
-        'Encontrámos coordenadas GPS nesta fotografia.';
-
-      toast('Encontrámos a localização GPS!');
-
-    } else {
-      $('locationNote').textContent =
-        'Esta fotografia não tem GPS. Escolhe uma sugestão de local ou toca no mapa.';
-    }
+    } catch(error) {}
+    if(pending.length>1) $('locationNote').textContent='Cada fotografia com GPS será localizada individualmente. As restantes usarão o local escolhido, se indicares um.';
+    else if(gpsFound) $('locationNote').textContent='Encontrámos coordenadas GPS nesta fotografia.';
+    else $('locationNote').textContent='Esta fotografia não tem GPS. Podes guardá-la sem localização e organizá-la mais tarde.';
+    toast(pending.length+' fotografias selecionadas.');
   });
 
-  $('save').onclick = async () => {
-    if (!pending.length) {
-      toast('Escolhe primeiro uma fotografia.');
-      return;
-    }
+  $('save').onclick=async()=>{
+    if(!pending.length) {toast('Escolhe primeiro uma fotografia.');return}
+    const typedPlace=$('place').value.trim();
+    let saved=0,lastPosition=null;
+    const manualDate=$('captureDate').value?new Date($('captureDate').value+'T12:00:00').getTime():Date.now();
 
-    const place = $('place').value.trim() || 'Lugar por identificar';
-    let saved = 0;
-    let lastPosition = null;
-
-    for (const file of pending) {
-      let position = null;
-      const placeId = selectedPlaceId;
-
+    for(const file of pending) {
+      let position=null;
       try {
-        const gps = await exifr.gps(file);
+        const gps=await exifr.gps(file);
+        if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude))
+          position={lat:gps.latitude,lng:gps.longitude};
+      } catch(error) {}
+      if(!position&&selectedLatLng) position=selectedLatLng;
 
-        if (gps &&
-            Number.isFinite(gps.latitude) &&
-            Number.isFinite(gps.longitude)) {
-          position = {
-            lat:gps.latitude,
-            lng:gps.longitude
-          };
-        }
-      } catch (error) {}
+      const metadata=await getPhotoMetadata(file);
+      const exifTimestamp=exifDateToTimestamp(metadata.DateTimeOriginal||metadata.CreateDate);
+      const captureDate=exifTimestamp||manualDate;
 
-      if (!position && selectedLatLng) {
-        position = selectedLatLng;
-      }
-
-      if (!position) {
-        toast('Esta fotografia não tem GPS. Escolhe o local no mapa ou na pesquisa.');
-        return;
-      }
-
-      const metadata = await getPhotoMetadata(file);
-
-      const exifTimestamp = exifDateToTimestamp(
-        metadata.DateTimeOriginal || metadata.CreateDate
-      );
-
-      const manualDate = $('captureDate').value
-        ? new Date($('captureDate').value + 'T12:00:00').getTime()
-        : Date.now();
-
-      const captureDate = exifTimestamp || manualDate;
-
-      await putMemory({
+      const record={
         blob:file,
-        place,
-        placeId,
-        lat:position.lat,
-        lng:position.lng,
+        place:position?(typedPlace||'Lugar por identificar'):'Sem localização ou a localizar',
+        placeId:position?selectedPlaceId:null,
         createdAt:Date.now(),
         captureDate,
         name:file.name
-      });
-
+      };
+      if(position) {record.lat=position.lat;record.lng=position.lng;lastPosition=position}
+      await putMemory(record);
       saved++;
-      lastPosition = position;
     }
 
-    closeModal();
-
-    memories = await allMemories();
-    drawMemories();
-
-    toast(saved + (saved === 1
-      ? ' memória guardada.'
-      : ' memórias guardadas.'));
-
-    if (lastPosition) {
-      map.setView([lastPosition.lat,lastPosition.lng],13);
-    }
-  };
-
-  $('zoomIn').onclick = () => map.zoomIn();
-  $('zoomOut').onclick = () => map.zoomOut();
-
-  $('homeBtn').onclick = () => {
-    map.setView([39.55,-8.0],6);
-  };
-
-  $('locate').onclick = () => {
-    if (!navigator.geolocation) {
-      toast('Localização indisponível neste dispositivo.');
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      position => {
-        map.setView([
-          position.coords.latitude,
-          position.coords.longitude
-        ],13);
-      },
-      () => toast('Não foi possível obter a localização.')
-    );
+    closeModal();memories=await allMemories();drawMemories();
+    toast(saved+(saved===1?' memória guardada.':' memórias guardadas.'));
+    if(lastPosition) map.setView([lastPosition.lat,lastPosition.lng],13);
   };
 
   function showPanel(tab) {
-    $('map-wrap').style.display = 'none';
-    $('panel').classList.add('open');
+    $('map-wrap').style.display='none';$('panel').classList.add('open');
+    const titles={memories:'As minhas memórias',explore:'Explorar',profile:'O meu perfil'};
+    $('panelTitle').textContent=titles[tab]||'Retalhos';
 
-    const titles = {
-      memories:'As minhas memórias',
-      explore:'Explorar',
-      profile:'O meu perfil'
-    };
+    if(tab==='memories') {
+      galleryUrls.forEach(url=>URL.revokeObjectURL(url));galleryUrls=[];
+      const unlocated=unlocatedMemories();
+      const places=groupedPlaces().sort((a,b)=>a.place.localeCompare(b.place,'pt-PT'));
+      $('panelContent').innerHTML=
+        '<div class="unlocated-folder" id="unlocatedFolder"><span class="folder-icon">▱</span><span><strong>Sem localização ou a localizar</strong><small>'+
+        unlocated.length+(unlocated.length===1?' fotografia por organizar':' fotografias por organizar')+
+        '</small></span></div>'+
+        (places.length?'<div class="photo-grid">'+places.map(group=>
+          '<article class="memory-card" data-place-key="'+escapeHtml(group.key)+'" style="cursor:pointer">'+
+          '<img data-place-photo="'+escapeHtml(group.key)+'" alt=""><div class="memory-info"><strong>'+
+          escapeHtml(group.place)+'</strong>'+group.items.length+(group.items.length===1?' memória':' memórias')+
+          '</div></article>').join('')+'</div>':
+          '<div class="empty-gallery">Ainda não há álbuns com localização.</div>');
 
-    $('panelTitle').textContent = titles[tab] || 'Retalhos';
-
-    if (tab === 'memories') {
-      galleryUrls.forEach(url => URL.revokeObjectURL(url));
-      galleryUrls = [];
-
-      const places = groupedPlaces().sort((a,b) =>
-        a.place.localeCompare(b.place,'pt-PT')
-      );
-
-      if (!places.length) {
-        $('panelContent').innerHTML =
-          '<div class="empty-gallery">Ainda não há memórias por aqui.<br>O teu mundo está à espera da primeira fotografia.</div>';
-
-        return;
-      }
-
-      $('panelContent').innerHTML =
-        '<div class="photo-grid">' +
-        places.map(group =>
-          '<article class="memory-card" data-place-key="' +
-            escapeHtml(group.key) + '" style="cursor:pointer">' +
-            '<img data-place-photo="' + escapeHtml(group.key) + '" alt="">' +
-            '<div class="memory-info">' +
-              '<strong>' + escapeHtml(group.place) + '</strong>' +
-              group.items.length +
-              (group.items.length === 1 ? ' memória' : ' memórias') +
-              '<br><span style="display:block;margin-top:5px">Última: ' +
-              formatDate(captureTime(group.latest)) +
-              '</span>' +
-            '</div>' +
-          '</article>'
-        ).join('') +
-        '</div>';
-
-      places.forEach(group => {
-        const image = [...$('panelContent').querySelectorAll('[data-place-photo]')]
-          .find(el => el.dataset.placePhoto === group.key);
-
-        const blob = photoBlobOf(group.latest);
-
-        if (image && blob instanceof Blob) {
-          const url = URL.createObjectURL(blob);
-          galleryUrls.push(url);
-          image.src = url;
-        }
+      $('unlocatedFolder').onclick=renderUnlocatedFolder;
+      places.forEach(group=>{
+        const image=[...$('panelContent').querySelectorAll('[data-place-photo]')].find(el=>el.dataset.placePhoto===group.key);
+        const blob=photoBlobOf(group.latest);
+        if(image&&blob instanceof Blob) {const url=URL.createObjectURL(blob);galleryUrls.push(url);image.src=url}
       });
+      $('panelContent').querySelectorAll('[data-place-key]').forEach(card=>card.onclick=()=>showPlaceGallery(card.dataset.placeKey));
 
-      $('panelContent').querySelectorAll('[data-place-key]')
-        .forEach(card => {
-          card.onclick = () => showPlaceGallery(card.dataset.placeKey);
-        });
-
-    } else if (tab === 'explore') {
-      $('panelContent').innerHTML =
-        '<div class="empty-gallery">Há um mundo inteiro à tua espera.<br><br>' +
-        'À medida que guardares memórias, vamos descobrir os lugares que já fazem parte da tua história.</div>';
-
+    } else if(tab==='explore') {
+      $('panelContent').innerHTML='<div class="empty-gallery">Há um mundo inteiro à tua espera.<br><br>À medida que guardares memórias, vamos descobrir os lugares que já fazem parte da tua história.</div>';
     } else {
-      $('panelContent').innerHTML =
-        '<div class="empty-gallery"><strong>Retalhos</strong><br>' +
-        'O mundo feito de memórias.<br><br>' +
-        memories.length + ' memórias guardadas neste dispositivo.</div>';
+      $('panelContent').innerHTML='<div class="empty-gallery"><strong>Retalhos</strong><br>O mundo feito de memórias.<br><br>'+memories.length+' memórias guardadas neste dispositivo.</div>';
     }
   }
 
   function returnToMap() {
-    $('panel').classList.remove('open');
-    $('map-wrap').style.display = 'block';
-
-    document.querySelectorAll('.nav-item').forEach(button =>
-      button.classList.remove('active')
-    );
-
+    $('panel').classList.remove('open');$('map-wrap').style.display='block';
+    document.querySelectorAll('.nav-item').forEach(button=>button.classList.remove('active'));
     document.querySelector('[data-tab="map"]').classList.add('active');
-
-    setTimeout(() => map.invalidateSize(),100);
+    setTimeout(()=>map.invalidateSize(),100);
   }
 
-  $('closePanel').onclick = returnToMap;
-
-  document.querySelectorAll('.nav-item[data-tab]').forEach(button => {
-    button.onclick = () => {
-      document.querySelectorAll('.nav-item').forEach(item =>
-        item.classList.remove('active')
-      );
-
+  $('closePanel').onclick=returnToMap;
+  document.querySelectorAll('.nav-item[data-tab]').forEach(button=>{
+    button.onclick=()=>{
+      document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
       button.classList.add('active');
-
-      if (button.dataset.tab === 'map') {
-        returnToMap();
-      } else {
-        showPanel(button.dataset.tab);
-      }
+      if(button.dataset.tab==='map') returnToMap();
+      else showPanel(button.dataset.tab);
     };
   });
 
-  $('profileBtn').onclick = () => {
-    document.querySelectorAll('.nav-item').forEach(item =>
-      item.classList.remove('active')
-    );
-
+  $('profileBtn').onclick=()=>{
+    document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
     document.querySelector('[data-tab="profile"]').classList.add('active');
     showPanel('profile');
   };
 
-  (async () => {
-    try {
-      await openDB();
-      memories = await allMemories();
-      initMap();
-      drawMemories();
+  $('zoomIn').onclick=()=>map.zoomIn();
+  $('zoomOut').onclick=()=>map.zoomOut();
+  $('homeBtn').onclick=()=>map.setView([39.55,-8.0],6);
+  $('locate').onclick=()=>{
+    if(!navigator.geolocation) {toast('Localização indisponível neste dispositivo.');return}
+    navigator.geolocation.getCurrentPosition(
+      position=>map.setView([position.coords.latitude,position.coords.longitude],13),
+      ()=>toast('Não foi possível obter a localização.')
+    );
+  };
 
-    } catch (error) {
-      console.error(error);
-      toast('Não foi possível iniciar o armazenamento local.');
+  (async()=>{
+    try {
+      await openDB();memories=await allMemories();initMap();drawMemories();
+    } catch(error) {
+      console.error(error);toast('Não foi possível iniciar o armazenamento local.');
     }
   })();
-
 })();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
+if("serviceWorker" in navigator) {
+  window.addEventListener("load",()=>{
     navigator.serviceWorker.register("./service-worker.js")
-      .catch(error => console.error(
-        "Erro ao registar a aplicação:",
-        error
-      ));
+      .catch(error=>console.error("Erro ao registar a aplicação:",error));
   });
 }
 </script>
-
 </body>
 </html>
