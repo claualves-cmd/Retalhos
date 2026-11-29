@@ -99,6 +99,111 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 .sheet-actions {display:flex;gap:9px;margin-top:18px}
 .sheet-actions button {flex:1}
 #toast {position:absolute;z-index:1600;left:50%;bottom:94px;transform:translateX(-50%);background:var(--green);color:white;padding:11px 16px;border-radius:13px;font-size:12px;display:none;max-width:90%;text-align:center;box-shadow:0 4px 15px #172a2240}
+
+/* Estatísticas */
+.stats-intro {
+  font-family:Georgia,serif;
+  font-size:15px;
+  line-height:1.6;
+  color:#647968;
+  margin:0 0 21px;
+}
+.stats-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:11px;
+  margin-bottom:25px;
+}
+.stat-card {
+  background:white;
+  border:1px solid var(--line);
+  border-radius:17px;
+  padding:16px 14px;
+  min-height:112px;
+}
+.stat-icon {font-size:21px;margin-bottom:10px}
+.stat-card strong {
+  display:block;
+  font-family:Georgia,serif;
+  font-size:29px;
+  font-weight:normal;
+  line-height:1.1;
+  color:var(--green);
+}
+.stat-card span {
+  display:block;
+  color:var(--muted);
+  font-size:11px;
+  margin-top:7px;
+  line-height:1.4;
+}
+.stats-section-title {
+  font-family:Georgia,serif;
+  font-size:21px;
+  font-weight:normal;
+  margin:27px 0 12px;
+}
+.stats-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:13px 0;
+  border-bottom:1px solid var(--line);
+}
+.stats-row:last-child {border-bottom:0}
+.stats-rank {
+  width:30px;
+  height:30px;
+  flex-shrink:0;
+  border-radius:50%;
+  background:var(--sage);
+  display:grid;
+  place-items:center;
+  font-size:12px;
+}
+.stats-row-main {flex:1;min-width:0}
+.stats-row-main strong {
+  display:block;
+  font-family:Georgia,serif;
+  font-size:15px;
+  font-weight:normal;
+}
+.stats-row-main small {
+  display:block;
+  color:var(--muted);
+  font-size:10px;
+  margin-top:4px;
+}
+.stats-row-count {font-family:Georgia,serif;font-size:19px}
+.stats-track {
+  height:5px;
+  border-radius:9px;
+  background:#e8eee5;
+  margin-top:8px;
+  overflow:hidden;
+}
+.stats-track i {
+  height:100%;
+  display:block;
+  background:var(--terra);
+  border-radius:9px;
+}
+.stats-empty {
+  padding:18px;
+  border-radius:15px;
+  background:white;
+  border:1px solid var(--line);
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+}
+.stats-footnote {
+  font-size:10px;
+  color:var(--muted);
+  line-height:1.6;
+  margin:22px 2px 8px;
+}
+
 @media(min-width:700px) {body{background:#e9eee6}#app{box-shadow:0 0 45px #294a3920}}
 </style>
 </head>
@@ -242,8 +347,6 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
 
-  // Pesquisa conjunta: Photon e Nominatim.
-  // Assim, procuramos localidades e também pontos de interesse concretos.
   async function searchPlaces(query, signal) {
     const q=String(query||'').trim();
     if(q.length<2) return [];
@@ -266,28 +369,20 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 
     if(requests[0].status==='fulfilled') {
       const features=requests[0].value.features||[];
-
       features.forEach(feature=>{
         const p=feature.properties||{};
         const coords=feature.geometry?.coordinates||[];
         if(coords.length<2) return;
-
         const name=p.name||p.locality||p.city||p.county;
         if(!name) return;
-
         const context=[
           p.locality && p.locality!==name ? p.locality : '',
           p.city && p.city!==name ? p.city : '',
           p.county && p.county!==name ? p.county : '',
-          p.state,
-          p.country
+          p.state,p.country
         ].filter(Boolean).filter((value,index,array)=>array.indexOf(value)===index).join(', ');
-
         results.push({
-          name,
-          context,
-          lat:Number(coords[1]),
-          lng:Number(coords[0]),
+          name,context,lat:Number(coords[1]),lng:Number(coords[0]),
           placeId:p.osm_type&&p.osm_id ? p.osm_type+'-'+p.osm_id : '',
           category:p.osm_key||p.type||''
         });
@@ -298,55 +393,33 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       requests[1].value.forEach(item=>{
         const a=item.address||{};
         const name=item.name||item.namedetails?.name||item.display_name?.split(',')[0];
-
         if(!name||item.lat===undefined||item.lon===undefined) return;
-
-        const lat=Number(item.lat);
-        const lng=Number(item.lon);
+        const lat=Number(item.lat),lng=Number(item.lon);
         if(!Number.isFinite(lat)||!Number.isFinite(lng)) return;
-
         const context=[
           a.village||a.hamlet||a.suburb||a.neighbourhood,
-          a.town||a.city||a.municipality,
-          a.county,
-          a.state,
-          a.country
+          a.town||a.city||a.municipality,a.county,a.state,a.country
         ].filter(Boolean)
          .filter((value,index,array)=>array.indexOf(value)===index)
          .filter(value=>normalizePlace(value)!==normalizePlace(name))
          .join(', ');
-
         results.push({
-          name,
-          context,
-          lat,
-          lng,
+          name,context,lat,lng,
           placeId:item.osm_type&&item.osm_id ? item.osm_type+'-'+item.osm_id : '',
           category:item.type||item.category||''
         });
       });
     }
 
-    const unique=[];
-    const seen=new Set();
-
+    const unique=[],seen=new Set();
     results.forEach(place=>{
-      const key=place.placeId||
-        normalizePlace(place.name)+'-'+
-        place.lat.toFixed(4)+'-'+
-        place.lng.toFixed(4);
-
+      const key=place.placeId||normalizePlace(place.name)+'-'+place.lat.toFixed(4)+'-'+place.lng.toFixed(4);
       if(seen.has(key)) return;
-      seen.add(key);
-      unique.push(place);
+      seen.add(key);unique.push(place);
     });
 
     const priority=/monument|attraction|tourism|museum|beach|lake|viewpoint|castle|church|waterfall|park|historic|natural|leisure/i;
-
-    unique.sort((a,b)=>
-      Number(priority.test(b.category))-Number(priority.test(a.category))
-    );
-
+    unique.sort((a,b)=>Number(priority.test(b.category))-Number(priority.test(a.category)));
     return unique.slice(0,20);
   }
 
@@ -617,9 +690,7 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 
         try {
           const results=await searchPlaces(searchedText,controller.signal);
-
           if(field.value.trim()!==searchedText) return;
-
           box.innerHTML='';
 
           if(!results.length) {
@@ -631,10 +702,7 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
           results.forEach(result=>{
             const button=document.createElement('button');
             button.type='button';
-            button.textContent=result.context
-              ? result.name+' · '+result.context
-              : result.name;
-
+            button.textContent=result.context ? result.name+' · '+result.context : result.name;
             button.onclick=()=>{
               field.value=result.name;
               selectedLatLng={lat:result.lat,lng:result.lng};
@@ -642,12 +710,9 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
               field.dataset.mapName='0';
               box.style.display='none';
             };
-
             box.appendChild(button);
           });
-
           box.style.display='block';
-
         } catch(error) {
           if(error.name==='AbortError') return;
           box.style.display='none';
@@ -718,10 +783,8 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 
   $('place').addEventListener('input',()=>{
     const query=$('place').value.trim();
-
     selectedLatLng=null;
     selectedPlaceId=null;
-
     clearTimeout(searchTimer);
 
     if(activeSearchController) {
@@ -730,7 +793,6 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
     }
 
     const box=$('placeSuggestions');
-
     if(query.length<3) {
       box.style.display='none';
       box.innerHTML='';
@@ -741,15 +803,12 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       const searchedText=query;
       const controller=new AbortController();
       activeSearchController=controller;
-
       box.innerHTML='<button type="button" disabled>A procurar locais…</button>';
       box.style.display='block';
 
       try {
         const results=await searchPlaces(searchedText,controller.signal);
-
         if($('place').value.trim()!==searchedText) return;
-
         box.innerHTML='';
 
         if(!results.length) {
@@ -761,35 +820,20 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
         results.forEach(result=>{
           const button=document.createElement('button');
           button.type='button';
-
-          button.textContent=result.context
-            ? result.name+' · '+result.context
-            : result.name;
-
+          button.textContent=result.context ? result.name+' · '+result.context : result.name;
           button.onclick=()=>{
             $('place').value=result.name;
             selectedLatLng={lat:result.lat,lng:result.lng};
             selectedPlaceId=result.placeId||null;
-
             box.style.display='none';
-
-            $('locationNote').textContent=
-              'Local selecionado: '+button.textContent;
-
-            map.setView(
-              [selectedLatLng.lat,selectedLatLng.lng],
-              14
-            );
+            $('locationNote').textContent='Local selecionado: '+button.textContent;
+            map.setView([selectedLatLng.lat,selectedLatLng.lng],14);
           };
-
           box.appendChild(button);
         });
-
         box.style.display='block';
-
       } catch(error) {
         if(error.name==='AbortError') return;
-
         box.innerHTML='<button type="button" disabled>Pesquisa temporariamente indisponível. Tenta novamente ou escolhe no mapa.</button>';
         box.style.display='block';
       }
@@ -812,20 +856,23 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
     pending=files.filter(file=>file.type.startsWith('image/'));
     if(!pending.length) return;
     if(previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl=URL.createObjectURL(pending[0]);$('preview').src=previewUrl;$('preview').style.display='block';
+    previewUrl=URL.createObjectURL(pending[0]);
+    $('preview').src=previewUrl;
+    $('preview').style.display='block';
+
     const metadata=await getPhotoMetadata(pending[0]);
     const originalDate=exifDateToTimestamp(metadata.DateTimeOriginal||metadata.CreateDate);
     if(originalDate) {
       const date=new Date(originalDate);
       $('captureDate').value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
     }
+
     let gpsFound=false;
     try {
       const gps=await exifr.gps(pending[0]);
-      if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude)) {
-        gpsFound=true;
-      }
+      if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude)) gpsFound=true;
     } catch(error) {}
+
     if(source==='camera') {
       $('modal').classList.add('open');
       $('locationNote').textContent='A obter a localização do momento…';
@@ -946,6 +993,110 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
     if(lastPosition) map.setView([lastPosition.lat,lastPosition.lng],13);
   };
 
+  /* Estatísticas: calculadas a partir das memórias existentes */
+  function renderExplorePanel() {
+    const total=memories.length;
+    const located=memories.filter(memory=>memoryPosition(memory));
+    const unlocated=total-located.length;
+
+    const places=groupedPlaces().sort((a,b)=>b.items.length-a.items.length);
+
+    const years=new Map();
+    memories.forEach(memory=>{
+      const year=dateYear(captureTime(memory));
+      years.set(year,(years.get(year)||0)+1);
+    });
+
+    const yearEntries=[...years.entries()].sort((a,b)=>{
+      if(a[0]==='Sem data') return 1;
+      if(b[0]==='Sem data') return -1;
+      return Number(b[0])-Number(a[0]);
+    });
+
+    const maxPlace=Math.max(1,...places.map(item=>item.items.length));
+    const maxYear=Math.max(1,...yearEntries.map(item=>item[1]));
+
+    const placeRows=places.length
+      ? places.slice(0,5).map((group,index)=>`
+        <div class="stats-row">
+          <span class="stats-rank">${index+1}</span>
+          <div class="stats-row-main">
+            <strong>${escapeHtml(group.place)}</strong>
+            <small>${group.items.length} ${group.items.length===1?'fotografia':'fotografias'}</small>
+            <div class="stats-track">
+              <i style="width:${Math.round(group.items.length/maxPlace*100)}%"></i>
+            </div>
+          </div>
+          <span class="stats-row-count">${group.items.length}</span>
+        </div>
+      `).join('')
+      : `<div class="stats-empty">
+          Ainda não há lugares identificados. Quando associares fotografias a locais, os teus lugares começam a aparecer aqui.
+        </div>`;
+
+    const yearRows=yearEntries.length
+      ? yearEntries.map(([year,count])=>`
+        <div class="stats-row">
+          <div class="stats-row-main">
+            <strong>${escapeHtml(year)}</strong>
+            <small>${count} ${count===1?'memória':'memórias'}</small>
+            <div class="stats-track">
+              <i style="width:${Math.round(count/maxYear*100)}%"></i>
+            </div>
+          </div>
+          <span class="stats-row-count">${count}</span>
+        </div>
+      `).join('')
+      : `<div class="stats-empty">
+          Assim que guardares fotografias, poderás acompanhar a tua história ano após ano.
+        </div>`;
+
+    $('panelContent').innerHTML=`
+      <p class="stats-intro">
+        Cada fotografia é uma pequena parte do teu mundo.
+        Aqui podes acompanhar os lugares e os momentos que já fazem parte da tua história.
+      </p>
+
+      <div class="stats-grid">
+        <article class="stat-card">
+          <div class="stat-icon">▧</div>
+          <strong>${total}</strong>
+          <span>${total===1?'Fotografia guardada':'Fotografias guardadas'}</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-icon">⌖</div>
+          <strong>${places.length}</strong>
+          <span>${places.length===1?'Lugar com memórias':'Lugares com memórias'}</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-icon">◎</div>
+          <strong>${located.length}</strong>
+          <span>${located.length===1?'Fotografia com localização':'Fotografias com localização'}</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-icon">▱</div>
+          <strong>${unlocated}</strong>
+          <span>${unlocated===1?'Por organizar':'Por organizar'}</span>
+        </article>
+      </div>
+
+      <h3 class="stats-section-title">Os teus lugares mais fotografados</h3>
+      ${placeRows}
+
+      <h3 class="stats-section-title">A tua história ao longo dos anos</h3>
+      ${yearRows}
+
+      <p class="stats-footnote">
+        Estatísticas calculadas a partir das fotografias guardadas neste dispositivo.
+        Só contamos lugares e datas que a aplicação consegue identificar.
+        Não inventamos concelhos, distritos ou países.
+      </p>
+    `;
+  }
+
   function showPanel(tab) {
     $('map-wrap').style.display='none';
     $('panel').classList.add('open');
@@ -954,15 +1105,18 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       memories:'As minhas memórias',
       explore:'Explorar',
       profile:'O meu perfil',
-      shop:'A Loja'
+      shop:'A loja'
     };
 
     $('panelTitle').textContent=titles[tab]||'Retalhos';
 
     if(tab==='memories') {
-      galleryUrls.forEach(url=>URL.revokeObjectURL(url));galleryUrls=[];
+      galleryUrls.forEach(url=>URL.revokeObjectURL(url));
+      galleryUrls=[];
+
       const unlocated=unlocatedMemories();
       const places=groupedPlaces().sort((a,b)=>a.place.localeCompare(b.place,'pt-PT'));
+
       $('panelContent').innerHTML=
         '<div class="unlocated-folder" id="unlocatedFolder"><span class="folder-icon">▱</span><span><strong>Sem localização ou a localizar</strong><small>'+
         unlocated.length+(unlocated.length===1?' fotografia por organizar':' fotografias por organizar')+
@@ -975,27 +1129,37 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
           '<div class="empty-gallery">Ainda não há álbuns com localização.</div>');
 
       $('unlocatedFolder').onclick=renderUnlocatedFolder;
+
       places.forEach(group=>{
         const image=[...$('panelContent').querySelectorAll('[data-place-photo]')].find(el=>el.dataset.placePhoto===group.key);
         const blob=photoBlobOf(group.latest);
-        if(image&&blob instanceof Blob) {const url=URL.createObjectURL(blob);galleryUrls.push(url);image.src=url}
+        if(image&&blob instanceof Blob) {
+          const url=URL.createObjectURL(blob);
+          galleryUrls.push(url);
+          image.src=url;
+        }
       });
-      $('panelContent').querySelectorAll('[data-place-key]').forEach(card=>card.onclick=()=>showPlaceGallery(card.dataset.placeKey));
+
+      $('panelContent').querySelectorAll('[data-place-key]')
+        .forEach(card=>card.onclick=()=>showPlaceGallery(card.dataset.placeKey));
 
     } else if(tab==='explore') {
-      $('panelContent').innerHTML='<div class="empty-gallery">Há um mundo inteiro à tua espera.<br><br>À medida que guardares memórias, vamos descobrir os lugares que já fazem parte da tua história.</div>';
+
+      renderExplorePanel();
 
     } else if(tab==='shop') {
+
       $('panelContent').innerHTML=
-        '<div class="empty-gallery">'+
-        '<div style="font-size:38px;margin-bottom:15px">◇</div>'+
-        '<strong style="font-family:Georgia,serif;font-size:22px;color:var(--green);font-weight:normal">A Loja Retalhos</strong>'+
-        '<br><br>Um espaço para descobrir novidades, funcionalidades e formas de personalizar a tua experiência.'+
-        '<br><br><span style="font-size:13px">Em breve.</span>'+
-        '</div>';
+        '<div class="empty-gallery"><strong>A Loja Retalhos</strong><br><br>'+
+        'Um espaço para descobrir novidades e personalizar a tua experiência.<br><br>'+
+        'Em breve.</div>';
 
     } else {
-      $('panelContent').innerHTML='<div class="empty-gallery"><strong>Retalhos</strong><br>O mundo feito de memórias.<br><br>'+memories.length+' memórias guardadas neste dispositivo.</div>';
+
+      $('panelContent').innerHTML=
+        '<div class="empty-gallery"><strong>Retalhos</strong><br>'+
+        'O mundo feito de memórias.<br><br>'+
+        memories.length+' memórias guardadas neste dispositivo.</div>';
     }
   }
 
@@ -1013,14 +1177,12 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
     button.onclick=()=>{
       document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
       button.classList.add('active');
-
       if(button.dataset.tab==='map') returnToMap();
       else showPanel(button.dataset.tab);
     };
   });
 
-  // O R do cabeçalho continua a abrir o Perfil.
-  // O Perfil deixa de ocupar um lugar na navegação inferior.
+  /* O botão R do cabeçalho continua a abrir o Perfil */
   $('profileBtn').onclick=()=>{
     document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
     showPanel('profile');
@@ -1030,7 +1192,10 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
   $('zoomOut').onclick=()=>map.zoomOut();
   $('homeBtn').onclick=()=>map.setView([39.55,-8.0],6);
   $('locate').onclick=()=>{
-    if(!navigator.geolocation) {toast('Localização indisponível neste dispositivo.');return}
+    if(!navigator.geolocation) {
+      toast('Localização indisponível neste dispositivo.');
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       position=>map.setView([position.coords.latitude,position.coords.longitude],13),
       ()=>toast('Não foi possível obter a localização.')
@@ -1039,9 +1204,13 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 
   (async()=>{
     try {
-      await openDB();memories=await allMemories();initMap();drawMemories();
+      await openDB();
+      memories=await allMemories();
+      initMap();
+      drawMemories();
     } catch(error) {
-      console.error(error);toast('Não foi possível iniciar o armazenamento local.');
+      console.error(error);
+      toast('Não foi possível iniciar o armazenamento local.');
     }
   })();
 })();
