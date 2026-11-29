@@ -142,3 +142,321 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
   max-width: none !important;
   max-height: none !important;
 }
+/* =================================
+   PERFIL RETALHOS — DESIGN
+================================= */
+
+.profile-button {
+  overflow: hidden;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.profile-button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.profile-page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding-bottom: 35px;
+  color: var(--green);
+}
+
+.profile-cover {
+  position: relative;
+  overflow: hidden;
+  min-height: 225px;
+  padding: 32px 25px;
+  border-radius: 22px;
+  background: linear-gradient(140deg, #284A39, #496B53);
+  color: #F5F7EF;
+  margin-bottom: 0;
+}
+
+.profile-cover-decoration {
+  position: absolute;
+  right: 12px;
+  bottom: -65px;
+  font-family: Georgia, serif;
+  font-size: 245px;
+  line-height: 1;
+  color: #ffffff;
+  opacity: .07;
+  pointer-events: none;
+}
+
+.profile-kicker,
+.profile-manifesto-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 600;
+  opacity: .8;
+}
+
+.profile-cover h2 {
+  position: relative;
+  font-family: Georgia, serif;
+  font-size: 31px;
+  font-weight: normal;
+  line-height: 1.18;
+  margin: 23px 0 12px;
+}
+
+.profile-cover p {
+  position: relative;
+  font-size: 12px;
+  line-height: 1.6;
+  opacity: .85;
+  margin: 0;
+}
+
+.profile-main {
+  position: relative;
+  padding: 0 17px;
+}
+
+.profile-avatar-area {
+  display: flex;
+  justify-content: center;
+  margin-top: -52px;
+  position: relative;
+  z-index: 2;
+}
+
+.profile-avatar {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--cream);
+  border: 5px solid var(--cream);
+  box-shadow: 0 4px 18px #203b2825;
+  color: var(--green);
+  font-family: Georgia, serif;
+  font-size: 38px;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.profile-identity {
+  text-align: center;
+  padding: 13px 5px 24px;
+}
+
+.profile-identity h2 {
+  font-family: Georgia, serif;
+  font-size: 25px;
+  font-weight: normal;
+  margin: 5px 0 8px;
+}
+
+.profile-identity p {
+  max-width: 390px;
+  margin: 0 auto 15px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.profile-edit-button {
+  border: 1px solid #b8c9b8;
+  border-radius: 30px;
+  padding: 10px 22px;
+  background: transparent;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 5px 0 25px;
+}
+
+.profile-stat {
+  min-width: 0;
+  text-align: center;
+  padding: 17px 5px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: #fffefa;
+}
+
+.profile-stat strong {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: 25px;
+  font-weight: normal;
+  color: var(--green);
+}
+
+.profile-stat span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.profile-manifesto {
+  padding: 25px 21px;
+  border-radius: 19px;
+  background: #edf2e9;
+  margin-top: 15px;
+}
+
+.profile-manifesto-label {
+  color: var(--terra);
+  opacity: 1;
+}
+
+.profile-manifesto h3 {
+  font-family: Georgia, serif;
+  font-weight: normal;
+  font-size: 21px;
+  line-height: 1.35;
+  margin: 17px 0 12px;
+}
+
+.profile-manifesto p {
+  font-size: 12px;
+  line-height: 1.75;
+  color: #647568;
+  margin: 0;
+}
+
+.profile-footer {
+  text-align: center;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  margin: 25px 0 5px;
+}
+
+.profile-editor {
+  max-width: 500px;
+  margin: 15px auto;
+  padding: 22px;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.profile-editor-intro {
+  font-family: Georgia, serif;
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 0 0 22px;
+  color: var(--green);
+}
+
+.profile-photo-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 65px;
+  border: 1px dashed #aebfae;
+  border-radius: 14px;
+  background: #edf2e9;
+  color: var(--green);
+  font-size: 12px;
+  cursor: pointer;
+  margin-bottom: 22px;
+}
+
+.profile-photo-picker span {
+  font-size: 24px;
+  color: var(--terra);
+}
+
+.profile-editor .field {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--green);
+  margin: 16px 0 7px;
+}
+
+.profile-editor input[type="text"],
+.profile-editor textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--green);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.profile-editor textarea {
+  resize: vertical;
+}
+
+.profile-editor-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 23px;
+}
+
+.profile-editor-actions button {
+  flex: 1;
+  padding: 13px 10px;
+  border-radius: 25px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-editor-actions .primary {
+  background: var(--green);
+  color: white;
+  border: 1px solid var(--green);
+}
+
+.profile-editor-actions .secondary {
+  background: transparent;
+  color: var(--green);
+  border: 1px solid var(--line);
+}
+
+@media(max-width:390px) {
+  .profile-stats {
+    gap: 5px;
+  }
+
+  .profile-stat {
+    padding: 14px 2px;
+  }
+
+  .profile-stat strong {
+    font-size: 21px;
+  }
+
+  .profile-stat span {
+    font-size: 9px;
+  }
+
+  .profile-cover h2 {
+    font-size: 27px;
+  }
+}
