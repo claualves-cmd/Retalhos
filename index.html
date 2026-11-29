@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-PT">
 <head>
@@ -146,7 +147,7 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
   <button class="nav-item" data-tab="memories"><span class="nav-icon">▧</span><span>Memórias</span></button>
   <button class="nav-item add" id="addBtn"><span class="nav-icon">＋</span><span>Adicionar</span></button>
   <button class="nav-item" data-tab="explore"><span class="nav-icon">◎</span><span>Explorar</span></button>
-  <button class="nav-item" data-tab="profile"><span class="nav-icon">◯</span><span>Perfil</span></button>
+  <button class="nav-item" data-tab="shop"><span class="nav-icon">◇</span><span>Loja</span></button>
 </nav>
 
 <div id="addChoice"><div class="add-choice-sheet"><h2>Adicionar uma memória</h2><p class="sheet-description">De onde queres trazer este momento?</p><div class="add-choice-actions"><button class="secondary" id="addFromGallery">▧<br>Galeria</button><button class="primary" id="addFromCamera">◎<br>Câmara</button></div><button class="secondary" id="closeAddChoice" style="width:100%;margin-top:12px">Cancelar</button></div></div>
@@ -582,7 +583,6 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       $('selectAllUnlocated').textContent=allSelected?'Selecionar todas':'Desmarcar todas';
     };
 
-    // Pesquisa de locais na pasta Sem localização.
     const field=$('assignPlace');
     let timer=null;
     let assignSearchController=null;
@@ -714,7 +714,6 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
     toast('Toca no mapa no local pretendido.');
   };
 
-  // Pesquisa de locais no formulário de novas fotografias.
   let activeSearchController=null;
 
   $('place').addEventListener('input',()=>{
@@ -889,7 +888,6 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
       let position=null;
       let positionSource='none';
 
-      // Primeiro: GPS original desta fotografia.
       try {
         const gps=await exifr.gps(file);
         if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude)) {
@@ -898,13 +896,11 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
         }
       } catch(error) {}
 
-      // Segundo: localização obtida pela câmara.
       if(!position&&captureSource==='camera'&&cameraPosition) {
         position=cameraPosition;
         positionSource='camera';
       }
 
-      // Terceiro: local escolhido manualmente para as fotografias da galeria.
       if(!position&&captureSource==='gallery'&&selectedLatLng) {
         position={lat:selectedLatLng.lat,lng:selectedLatLng.lng};
         positionSource='selected';
@@ -951,8 +947,16 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
   };
 
   function showPanel(tab) {
-    $('map-wrap').style.display='none';$('panel').classList.add('open');
-    const titles={memories:'As minhas memórias',explore:'Explorar',profile:'O meu perfil'};
+    $('map-wrap').style.display='none';
+    $('panel').classList.add('open');
+
+    const titles={
+      memories:'As minhas memórias',
+      explore:'Explorar',
+      profile:'O meu perfil',
+      shop:'A Loja'
+    };
+
     $('panelTitle').textContent=titles[tab]||'Retalhos';
 
     if(tab==='memories') {
@@ -980,31 +984,45 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
 
     } else if(tab==='explore') {
       $('panelContent').innerHTML='<div class="empty-gallery">Há um mundo inteiro à tua espera.<br><br>À medida que guardares memórias, vamos descobrir os lugares que já fazem parte da tua história.</div>';
+
+    } else if(tab==='shop') {
+      $('panelContent').innerHTML=
+        '<div class="empty-gallery">'+
+        '<div style="font-size:38px;margin-bottom:15px">◇</div>'+
+        '<strong style="font-family:Georgia,serif;font-size:22px;color:var(--green);font-weight:normal">A Loja Retalhos</strong>'+
+        '<br><br>Um espaço para descobrir novidades, funcionalidades e formas de personalizar a tua experiência.'+
+        '<br><br><span style="font-size:13px">Em breve.</span>'+
+        '</div>';
+
     } else {
       $('panelContent').innerHTML='<div class="empty-gallery"><strong>Retalhos</strong><br>O mundo feito de memórias.<br><br>'+memories.length+' memórias guardadas neste dispositivo.</div>';
     }
   }
 
   function returnToMap() {
-    $('panel').classList.remove('open');$('map-wrap').style.display='block';
+    $('panel').classList.remove('open');
+    $('map-wrap').style.display='block';
     document.querySelectorAll('.nav-item').forEach(button=>button.classList.remove('active'));
     document.querySelector('[data-tab="map"]').classList.add('active');
     setTimeout(()=>map.invalidateSize(),100);
   }
 
   $('closePanel').onclick=returnToMap;
+
   document.querySelectorAll('.nav-item[data-tab]').forEach(button=>{
     button.onclick=()=>{
       document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
       button.classList.add('active');
+
       if(button.dataset.tab==='map') returnToMap();
       else showPanel(button.dataset.tab);
     };
   });
 
+  // O R do cabeçalho continua a abrir o Perfil.
+  // O Perfil deixa de ocupar um lugar na navegação inferior.
   $('profileBtn').onclick=()=>{
     document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
-    document.querySelector('[data-tab="profile"]').classList.add('active');
     showPanel('profile');
   };
 
