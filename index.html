@@ -236,10 +236,124 @@ input[type=text],input[type=date] {width:100%;border:1px solid var(--line);borde
     return String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   }
 
-  function normalizePlace(value) {
-    return String(value||'Lugar por identificar').trim().toLocaleLowerCase('pt-PT')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ 
+function normalizePlace(value) {
+  return String(value || 'Lugar por identificar').trim().toLocaleLowerCase('pt-PT')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+async function searchPlaces(query, signal) {
+  const q = String(query || '').trim();
+  if (q.length < 2) return [];
+
+  const photonUrl =
+    'https://photon.komoot.io/api/?lang=pt&limit=12&q=' +
+    encodeURIComponent(q);
+
+  const nominatimUrl =
+    'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&extratags=1&limit=12&accept-language=pt-PT&q=' +
+    encodeURIComponent(q);
+
+  const requests = await Promise.allSettled([
+    fetch(photonUrl, { signal }).then(r => {
+      if (!r.ok) throw new Error('Erro Photon');
+      return r.json();
+    }),
+    fetch(nominatimUrl, { signal }).then(r => {
+      if (!r.ok) throw new Error('Erro Nominatim');
+      return r.json();
+    })
+  ]);
+
+  const results = [];
+
+  if (requests[0].status === 'fulfilled') {
+    const features = requests[0].value.features || [];
+
+    features.forEach(feature => {
+      const p = feature.properties || {};
+      const coords = feature.geometry?.coordinates || [];
+      if (coords.length < 2) return;
+
+      const name = p.name || p.locality || p.city || p.county;
+      if (!name) return;
+
+      const context = [
+        p.locality && p.locality !== name ? p.locality : '',
+        p.city && p.city !== name ? p.city : '',
+        p.county && p.county !== name ? p.county : '',
+        p.state,
+        p.country
+      ].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+
+      results.push({
+        name,
+        context,
+        lat: Number(coords[1]),
+        lng: Number(coords[0]),
+        placeId: p.osm_type && p.osm_id
+          ? p.osm_type + '-' + p.osm_id
+          : '',
+        category: p.osm_key || p.type || ''
+      });
+    });
   }
+
+  if (requests[1].status === 'fulfilled') {
+    requests[1].value.forEach(item => {
+      const a = item.address || {};
+      const name = item.name ||
+        item.namedetails?.name ||
+        item.display_name?.split(',')[0];
+
+      if (!name || !item.lat || !item.lon) return;
+
+      const context = [
+        a.village || a.hamlet || a.suburb || a.neighbourhood,
+        a.town || a.city || a.municipality,
+        a.county,
+        a.state,
+        a.country
+      ].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i)
+       .filter(v => normalizePlace(v) !== normalizePlace(name))
+       .join(', ');
+
+      results.push({
+        name,
+        context,
+        lat: Number(item.lat),
+        lng: Number(item.lon),
+        placeId: item.osm_type && item.osm_id
+          ? item.osm_type + '-' + item.osm_id
+          : '',
+        category: item.type || item.category || ''
+      });
+    });
+  }
+
+  const unique = [];
+  const seen = new Set();
+
+  results.forEach(place => {
+    const key = place.placeId ||
+      normalizePlace(place.name) + '-' +
+      place.lat.toFixed(3) + '-' + place.lng.toFixed(3);
+
+    if (seen.has(key)) return;
+    seen.add(key);
+    unique.push(place);
+  });
+
+  const priority = /monument|attraction|tourism|museum|beach|lake|viewpoint|castle|church|waterfall|park/i;
+
+  unique.sort((a, b) =>
+    Number(priority.test(b.category)) -
+    Number(priority.test(a.category))
+  );
+
+  return unique.slice(0, 14);
+}
+
 
   function groupKey(memory) {
     return memory.placeId ? 'osm:'+memory.placeId : 'name:'+normalizePlace(memory.place);
