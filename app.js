@@ -1,4 +1,3 @@
-
 (() => {
   const $ = id => document.getElementById(id);
   let map, db, memories=[], pending=[], selectedLatLng=null, selectedPlaceId=null;
@@ -136,7 +135,7 @@
       if(seen.has(key)) return;
       seen.add(key);unique.push(place);
     });
-        const priority=/monument|attraction|tourism|museum|beach|lake|viewpoint|castle|church|waterfall|park|historic|natural|leisure/i;
+    const priority=/monument|attraction|tourism|museum|beach|lake|viewpoint|castle|church|waterfall|park|historic|natural|leisure/i;
     unique.sort((a,b)=>Number(priority.test(b.category))-Number(priority.test(a.category)));
     return unique.slice(0,20);
   }
@@ -211,49 +210,49 @@
   }
 
   function initMap() {
-  map = L.map('map', {
-    zoomControl: false,
-    preferCanvas: true
-  }).setView([39.55, -8.0], 6);
+    map = L.map('map', {
+      zoomControl: false,
+      preferCanvas: true
+    }).setView([39.55, -8.0], 6);
 
-  L.tileLayer(
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    {
-      maxZoom: 19,
-      attribution: 'Tiles © Esri'
-    }
-  ).addTo(map);
+    L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 19,
+        attribution: 'Tiles © Esri'
+      }
+    ).addTo(map);
 
-  map.on('click', event => {
-    if (assigningOnMap) {
+    map.on('click', event => {
+      if (assigningOnMap) {
+        selectedLatLng = event.latlng;
+        selectedPlaceId = null;
+        assigningOnMap = false;
+        $('assignPlace').value = 'Local escolhido no mapa';
+        $('assignPlace').dataset.mapName = '1';
+        toast('Local selecionado. Agora associa as fotografias.');
+        return;
+      }
+
+      if (!choosingOnMap) return;
+
       selectedLatLng = event.latlng;
       selectedPlaceId = null;
-      assigningOnMap = false;
-      $('assignPlace').value = 'Local escolhido no mapa';
-      $('assignPlace').dataset.mapName = '1';
-      toast('Local selecionado. Agora associa as fotografias.');
-      return;
-    }
+      choosingOnMap = false;
+      $('modal').classList.add('open');
+      $('locationNote').textContent =
+        'Localização escolhida manualmente no mapa. Escreve também o nome do local.';
+      toast('Localização selecionada.');
+    });
 
-    if (!choosingOnMap) return;
+    map.whenReady(() => {
+      setTimeout(() => map.invalidateSize({ pan: false }), 150);
+    });
 
-    selectedLatLng = event.latlng;
-    selectedPlaceId = null;
-    choosingOnMap = false;
-    $('modal').classList.add('open');
-    $('locationNote').textContent =
-      'Localização escolhida manualmente no mapa. Escreve também o nome do local.';
-    toast('Localização selecionada.');
-  });
-
-  map.whenReady(() => {
-    setTimeout(() => map.invalidateSize({ pan: false }), 150);
-  });
-
-  window.addEventListener('resize', () => {
-    map.invalidateSize({ pan: false });
-  });
-}
+    window.addEventListener('resize', () => {
+      map.invalidateSize({ pan: false });
+    });
+  }
 
   function openViewer(items,index) {
     viewerItems=items; viewerIndex=index; renderViewer();
@@ -741,8 +740,7 @@
     toast(saved+(saved===1?' memória guardada.':' memórias guardadas.'));
     if(lastPosition) map.setView([lastPosition.lat,lastPosition.lng],13);
   };
-
-  /* Territórios oficiais: NUTS 2024 e CAOP */
+    /* Territórios oficiais: NUTS 2024 e CAOP */
   const NUTS_REGIONS=['Norte','Centro','Oeste e Vale do Tejo','Grande Lisboa','Península de Setúbal','Alentejo','Algarve','Região Autónoma dos Açores','Região Autónoma da Madeira'];
   const DISTRICTS=['Aveiro','Beja','Braga','Bragança','Castelo Branco','Coimbra','Évora','Faro','Guarda','Leiria','Lisboa','Portalegre','Porto','Santarém','Setúbal','Viana do Castelo','Vila Real','Viseu'];
   const AUTONOMOUS=['Região Autónoma dos Açores','Região Autónoma da Madeira'];
@@ -751,10 +749,12 @@
   const PENINSULA_SETUBAL=new Set(['alcochete','almada','barreiro','moita','montijo','palmela','seixal','sesimbra','setubal']);
   const ALENTEJO_LITORAL=new Set(['alcacer do sal','grandola','santiago do cacem','sines']);
   const OVT_MUNICIPALITIES=new Set(['alcobaca','alenquer','arruda dos vinhos','azambuja','bombarral','cadaval','caldas da rainha','lourinha','nazare','obidos','peniche','sobral de monte agraco','torres vedras','abrantes','alcanena','constancia','entroncamento','ferreira do zezere','macao','ourem','sardoal','tomar','torres novas','vila nova da barquinha','almeirim','alpiarca','benavente','cartaxo','chamusca','coruche','golega','rio maior','salvaterra de magos','santarem']);
+
   function territoryName(value){return normalizePlace(value).replace(/\s+/g,' ').trim()}
   function isAzores(p){return p.lat>=36.7&&p.lat<=40&&p.lng>=-32&&p.lng<=-24}
   function isMadeira(p){return p.lat>=32&&p.lat<=33.5&&p.lng>=-17.5&&p.lng<=-15.5}
   function isPortugalPosition(p){return (p.lat>=36.8&&p.lat<=42.3&&p.lng>=-9.8&&p.lng<=-6)||(isAzores(p)||isMadeira(p))}
+
   function municipalityRegion(municipality,district,position){
     if(position&&isAzores(position)) return 'Região Autónoma dos Açores';
     if(position&&isMadeira(position)) return 'Região Autónoma da Madeira';
@@ -765,15 +765,22 @@
     if(OVT_MUNICIPALITIES.has(m)) return 'Oeste e Vale do Tejo';
     return DISTRICT_REGION[d]||'';
   }
+
   function memoryDistrict(memory){
     const p=memoryPosition(memory);
     if(p&&isAzores(p)) return 'Região Autónoma dos Açores';
     if(p&&isMadeira(p)) return 'Região Autónoma da Madeira';
     return memory.districtName||memory.distrito||'';
   }
-  function memoryRegion(memory){const p=memoryPosition(memory);return memory.regionName||municipalityRegion(memory.municipalityName||memory.concelhoName,memoryDistrict(memory),p)}
+
+  function memoryRegion(memory){
+    const p=memoryPosition(memory);
+    return memory.regionName||municipalityRegion(memory.municipalityName||memory.concelhoName,memoryDistrict(memory),p);
+  }
+
   function memoryMunicipality(memory){return memory.municipalityName||memory.concelhoName||''}
   function unitForMemory(memory){return memoryDistrict(memory)}
+
   async function loadMunicipalityCatalog(){
     if(municipalityCatalogPromise) return municipalityCatalogPromise;
     municipalityCatalogPromise=(async()=>{
@@ -789,6 +796,7 @@
     })();
     return municipalityCatalogPromise;
   }
+
   async function geocodeTerritory(position){
     const response=await fetch('https://json.geoapi.pt/gps/'+position.lat.toFixed(6)+','+position.lng.toFixed(6));
     if(!response.ok) throw new Error('Não foi possível identificar o concelho.');
@@ -797,6 +805,7 @@
     if(!municipality&&!district) throw new Error('A resposta geográfica não contém concelho.');
     return {municipalityName:municipality,districtName:district};
   }
+
   async function enrichTerritories(){
     if(geoEnrichmentPromise) return geoEnrichmentPromise;
     geoEnrichmentPromise=(async()=>{
@@ -826,12 +835,14 @@
     })();
     return geoEnrichmentPromise;
   }
+
   function circleMarkup(title,count,total,description){
     const radius=39,circumference=2*Math.PI*radius,percent=total?Math.min(100,count/total*100):0,offset=circumference-circumference*percent/100;
     return '<article class="stats-circle-card"><svg class="stats-circle" viewBox="0 0 100 100" role="img" aria-label="'+escapeHtml(title)+': '+count+' de '+total+'">'+
       '<circle class="track" cx="50" cy="50" r="'+radius+'"></circle><circle class="progress" cx="50" cy="50" r="'+radius+'" stroke-dasharray="'+circumference.toFixed(2)+'" stroke-dashoffset="'+offset.toFixed(2)+'"></circle>'+
       '<text class="number" x="50" y="46">'+count+'</text><text class="fraction" x="50" y="62">de '+total+'</text></svg><div class="stats-circle-title">'+escapeHtml(title)+'</div><div class="stats-circle-sub">'+escapeHtml(description)+'</div></article>';
   }
+
   function renderExplorePanel(){
     const allYears=[...new Set(memories.map(memory=>dateYear(captureTime(memory))).filter(year=>/^\d{4}$/.test(year)))].sort((a,b)=>Number(b)-Number(a));
     const period=explorePeriod==='all'?'all':(allYears.includes(explorePeriod)?explorePeriod:'all');explorePeriod=period;
@@ -875,6 +886,7 @@
     });
     if(!geoEnrichmentPromise&&located.length) enrichTerritories();
   }
+
   // =========================
   // PERFIL PESSOAL RETALHOS
   // =========================
@@ -896,27 +908,17 @@
       return false;
     }
   }
-function saveProfileData(data) {
-  try {
-    localStorage.setItem('retalhos-profile-v1', JSON.stringify(data));
-    return true;
-  } catch (error) {
-    toast('Não foi possível guardar. A fotografia poderá ser demasiado grande.');
-    return false;
+
+  function updateProfileButton() {
+    const button = $('profileBtn');
+    if (!button) return;
+    const profile = getProfileData();
+    const photo = profile.photo || '';
+    button.innerHTML = photo
+      ? `<img src="${escapeHtml(photo)}" alt="Perfil">`
+      : 'R';
   }
-} // É AQUI QUE COMEÇA O NOVO CÓDIGO
 
-function updateProfileButton() {
-  const button = $('profileBtn');
-  if (!button) return;
-
-  const profile = getProfileData();
-  const photo = profile.photo || '';
-
-  button.innerHTML = photo
-    ? `<img src="${escapeHtml(photo)}" alt="Perfil">`
-    : 'R';
-}
   function profileStatistics() {
     const places = groupedPlaces();
 
@@ -953,12 +955,9 @@ function updateProfileButton() {
     const description = profile.description || '';
     const photo = profile.photo || '';
     const stats = profileStatistics();
-    const profileButton = $('profileBtn');
-    if (profileButton) {
-      profileButton.innerHTML = photo
-        ? `<img src="${escapeHtml(photo)}" alt="Perfil">`
-        : 'R';
-    }
+
+    updateProfileButton();
+
     const initials = name.trim()
       ? escapeHtml(name.trim().charAt(0).toUpperCase())
       : 'R';
@@ -1072,7 +1071,7 @@ function updateProfileButton() {
       </section>
     `;
 
-    $('profilePhotoInput').onchange = async event => {
+    $('profilePhotoInput').onchange = event => {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
 
@@ -1081,38 +1080,35 @@ function updateProfileButton() {
         return;
       }
 
-      try {
-        const image = new Image();
-        const reader = new FileReader();
+      const image = new Image();
+      const reader = new FileReader();
 
-        reader.onload = () => {
-          image.onload = () => {
-            const canvas = document.createElement('canvas');
-            const maxSize = 600;
-            const ratio = Math.min(1, maxSize / Math.max(image.width, image.height));
+      reader.onload = () => {
+        image.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxSize = 600;
+          const ratio = Math.min(1, maxSize / Math.max(image.width, image.height));
 
-            canvas.width = Math.round(image.width * ratio);
-            canvas.height = Math.round(image.height * ratio);
+          canvas.width = Math.round(image.width * ratio);
+          canvas.height = Math.round(image.height * ratio);
 
-            const context = canvas.getContext('2d');
-            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          const context = canvas.getContext('2d');
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-            const data = canvas.toDataURL('image/jpeg', 0.82);
-            const current = getProfileData();
-            current.photo = data;
+          const data = canvas.toDataURL('image/jpeg', 0.82);
+          const current = getProfileData();
+          current.photo = data;
 
-            if (saveProfileData(current)) {
-              toast('Fotografia de perfil guardada.');
-            }
-          };
-
-          image.src = reader.result;
+          if (saveProfileData(current)) {
+            updateProfileButton();
+            toast('Fotografia de perfil guardada.');
+          }
         };
 
-        reader.readAsDataURL(file);
-      } catch (error) {
-        toast('Não foi possível carregar essa fotografia.');
-      }
+        image.src = reader.result;
+      };
+
+      reader.readAsDataURL(file);
     };
 
     $('saveProfile').onclick = () => {
@@ -1129,7 +1125,8 @@ function updateProfileButton() {
 
     $('cancelProfile').onclick = renderProfilePanel;
   }
-   function showPanel(tab) {
+
+  function showPanel(tab) {
     $('map-wrap').style.display='none';
     $('panel').classList.add('open');
 
@@ -1181,63 +1178,6 @@ function updateProfileButton() {
 
     } else if(tab==='profile') {
 
-      let profile={};
-      try {
-        profile=JSON.parse(localStorage.getItem('retalhos-profile')||'{}');
-      } catch(error) {
-        profile={};
-      }
-
-      const places=groupedPlaces();
-      const municipalities=[...new Set(memories.map(memoryMunicipality).filter(Boolean))];
-      const countries=[...new Set(memories.map(memory=>{
-        if(memory.countryName||memory.country) return memory.countryName||memory.country;
-        const position=memoryPosition(memory);
-        return position&&isPortugalPosition(position)?'Portugal':'';
-      }).filter(Boolean))];
-
-      const photo=profile.photo||'';
-
-      $('panelContent').innerHTML=
-        '<div class="profile-page">'+
-          '<div class="profile-identity">'+
-            '<div class="profile-avatar" id="profileAvatar">'+
-              (photo?'<img src="'+photo+'" alt="Fotografia de perfil">':'<span>R</span>')+
-            '</div>'+
-            '<h2>'+(escapeHtml(profile.name)||'O meu perfil')+'</h2>'+
-            '<p>'+(escapeHtml(profile.bio)||'As minhas viagens, os meus lugares e as minhas memórias.')+'</p>'+
-          '</div>'+
-
-          '<div class="profile-stats">'+
-            '<div class="profile-stat"><strong>'+memories.length+'</strong><span>Memórias</span></div>'+
-            '<div class="profile-stat"><strong>'+places.length+'</strong><span>Lugares</span></div>'+
-            '<div class="profile-stat"><strong>'+municipalities.length+'</strong><span>Concelhos</span></div>'+
-            '<div class="profile-stat"><strong>'+countries.length+'</strong><span>Países</span></div>'+
-          '</div>'+
-
-          '<div class="profile-edit">'+
-            '<h3>Personalizar perfil</h3>'+
-            '<label for="profileName">O teu nome</label>'+
-            '<input id="profileName" type="text" maxlength="60" placeholder="Como te chamam?" value="'+escapeHtml(profile.name||'')+'">'+
-            '<label for="profileBio">Uma pequena apresentação</label>'+
-            '<textarea id="profileBio" maxlength="220" rows="3" placeholder="Conta um pouco sobre ti...">'+escapeHtml(profile.bio||'')+'</textarea>'+
-            '<label for="profilePhoto">Fotografia de perfil</label>'+
-            '<input id="profilePhoto" type="file" accept="image/*">'+
-            '<button type="button" id="saveProfile" class="profile-save">Guardar perfil</button>'+
-            '<p class="profile-note" id="profileNote"></p>'+
-          '</div>'+
-
-          '<div class="profile-about">'+
-            '<strong>Retalhos</strong>'+
-            '<p>O mundo feito de memórias.</p>'+
-            '<span>Cada lugar guarda uma história. Cada fotografia é um retalho da nossa vida.</span>'+
-          '</div>'+
-        '</div>';
-
-      let profilePhoto=photo;
-
-         } else if(tab==='profile') {
-
       renderProfilePanel();
 
     } else if(tab==='shop') {
@@ -1280,10 +1220,13 @@ function updateProfileButton() {
     document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
     showPanel('profile');
   };
-updateProfileButton();
+
+  updateProfileButton();
+
   $('zoomIn').onclick=()=>map.zoomIn();
   $('zoomOut').onclick=()=>map.zoomOut();
   $('homeBtn').onclick=()=>map.setView([39.55,-8.0],6);
+
   $('locate').onclick=()=>{
     if(!navigator.geolocation) {
       toast('Localização indisponível neste dispositivo.');
