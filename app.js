@@ -1090,7 +1090,11 @@ window.addEventListener('pagehide',stopContinuousCamera);
     for(const file of pending) {
       let position=null;
       let positionSource='none';
+      const duplicate=await checkDuplicatePhoto(file);
 
+      if(duplicate.duplicate) {
+        continue;
+      }
       try {
         const gps=await exifr.gps(file);
         if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude)) {
