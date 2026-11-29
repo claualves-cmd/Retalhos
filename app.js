@@ -182,7 +182,67 @@ let cameraGpsPromise=null;
   function photoBlobOf(memory) {
     return memory.blob||memory.photoBlob||memory.imageBlob||memory.photo||memory.image||null;
   }
+// =====================================
+// DETEÇÃO DE FOTOGRAFIAS REPETIDAS
+// =====================================
 
+async function photoFingerprint(blob) {
+  if(!blob || !(blob instanceof Blob)) return null;
+
+  if(!crypto.subtle) return null;
+
+  const buffer=await blob.arrayBuffer();
+  const hash=await crypto.subtle.digest('SHA-256',buffer);
+
+  return [...new Uint8Array(hash)]
+    .map(byte=>byte.toString(16).padStart(2,'0'))
+    .join('');
+}
+
+async function checkDuplicatePhoto(blob) {
+  const fingerprint=await photoFingerprint(blob);
+
+  if(!fingerprint) {
+    return {duplicate:false,fingerprint:null};
+  }
+
+  for(let i=0;i<memories.length;i++) {
+    const memory=memories[i];
+
+    let existingFingerprint=memory.fingerprint||null;
+
+    // Fotografias antigas: calcula a assinatura apenas uma vez.
+    if(!existingFingerprint) {
+      const oldBlob=photoBlobOf(memory);
+
+      if(oldBlob instanceof Blob) {
+        try {
+          existingFingerprint=await photoFingerprint(oldBlob);
+
+          if(existingFingerprint) {
+            const updated={...memory,fingerprint:existingFingerprint};
+            await updateMemory(updated);
+            memories[i]=updated;
+          }
+        } catch(error) {
+          continue;
+        }
+      }
+    }
+
+    if(existingFingerprint===fingerprint) {
+      return {
+        duplicate:true,
+        fingerprint
+      };
+    }
+  }
+
+  return {
+    duplicate:false,
+    fingerprint
+  };
+}
   function formatDate(timestamp) {
     if(!timestamp) return 'Data desconhecida';
     return new Date(timestamp).toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric'});
