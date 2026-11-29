@@ -933,7 +933,12 @@
     const description = profile.description || '';
     const photo = profile.photo || '';
     const stats = profileStatistics();
-
+    const profileButton = $('profileBtn');
+    if (profileButton) {
+      profileButton.innerHTML = photo
+        ? `<img src="${escapeHtml(photo)}" alt="Perfil">`
+        : 'R';
+    }
     const initials = name.trim()
       ? escapeHtml(name.trim().charAt(0).toUpperCase())
       : 'R';
