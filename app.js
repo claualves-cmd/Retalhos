@@ -580,7 +580,9 @@ async function checkDuplicatePhoto(blob) {
   $('closeAddChoice').onclick=()=>$('addChoice').classList.remove('open');
   $('addFromGallery').onclick=()=>{ $('addChoice').classList.remove('open'); openModal('gallery'); $('fileInput').click(); };
   $('addFromCamera').onclick=()=>{
-    $('addChoice').classList.remove('open'); $('cameraInput').value=''; $('cameraInput').click();
+  $('addChoice').classList.remove('open');
+  startContinuousCamera();
+  };
   };
   $('choosePhoto').onclick=()=>$('fileInput').click();
   $('cancel').onclick=closeModal;
