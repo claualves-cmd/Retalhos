@@ -1084,7 +1084,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
   $('save').onclick=async()=>{
     if(!pending.length) {toast('Escolhe primeiro uma fotografia.');return}
     const typedPlace=$('place').value.trim();
-    let saved=0,lastPosition=null;
+
     const manualDate=$('captureDate').value?new Date($('captureDate').value+'T12:00:00').getTime():Date.now();
 
     for(const file of pending) {
