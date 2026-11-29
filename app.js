@@ -1,9 +1,15 @@
 (() => {
   const $ = id => document.getElementById(id);
-  let map, db, memories=[], pending=[], selectedLatLng=null, selectedPlaceId=null;
-  let choosingOnMap=false, assigningOnMap=false, previewUrl=null, galleryUrls=[], markerUrls=[], searchTimer=null;
-  let captureSource="gallery", cameraPosition=null, cameraPlace="", cameraPlaceId=null;
-  let viewerItems=[], viewerIndex=0, viewerUrl=null, currentPlaceKey=null;
+ let map, db, memories=[], pending=[], selectedLatLng=null, selectedPlaceId=null;
+let choosingOnMap=false, assigningOnMap=false, previewUrl=null, galleryUrls=[], markerUrls=[], searchTimer=null;
+let captureSource="gallery", cameraPosition=null, cameraPlace="", cameraPlaceId=null;
+let viewerItems=[], viewerIndex=0, viewerUrl=null, currentPlaceKey=null;
+
+let cameraStream=null;
+let cameraOverlay=null;
+let cameraBusy=false;
+let cameraSessionCount=0;
+let cameraGpsPromise=null;
   const DB_NAME='retalhos-memorias-v1', STORE='memories';
   let explorePeriod='all', municipalityCatalogPromise=null, municipalityCatalog=[], geoEnrichmentPromise=null, geoProgress='';
 
