@@ -1280,7 +1280,7 @@ function updateProfileButton() {
     document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
     showPanel('profile');
   };
-
+updateProfileButton();
   $('zoomIn').onclick=()=>map.zoomIn();
   $('zoomOut').onclick=()=>map.zoomOut();
   $('homeBtn').onclick=()=>map.setView([39.55,-8.0],6);
