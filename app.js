@@ -734,7 +734,353 @@ async function checkDuplicatePhoto(blob) {
       return {name,placeId:data.osm_id?String(data.osm_type||'place')+'-'+data.osm_id:null};
     } catch(error) { return {name:'Localização atual',placeId:null}; }
   }
+// =====================================
+// CÂMARA CONTÍNUA RETALHOS
+// =====================================
 
+function createCameraInterface() {
+  if(cameraOverlay) return;
+
+  const style=document.createElement('style');
+
+  style.id='retalhos-camera-style';
+
+  style.textContent=`
+    #retalhos-camera-overlay {
+      position:fixed;
+      inset:0;
+      z-index:99999;
+      background:#101510;
+      display:flex;
+      flex-direction:column;
+      color:white;
+      font-family:Arial,sans-serif;
+    }
+
+    #retalhos-camera-overlay .camera-top {
+      min-height:65px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:12px 18px;
+      background:#17251c;
+    }
+
+    #retalhos-camera-overlay .camera-title {
+      font-size:17px;
+      font-weight:bold;
+      letter-spacing:1px;
+    }
+
+    #retalhos-camera-overlay .camera-close {
+      border:0;
+      background:#ffffff20;
+      color:white;
+      border-radius:50%;
+      width:42px;
+      height:42px;
+      font-size:25px;
+      cursor:pointer;
+    }
+
+    #retalhos-camera-overlay .camera-view {
+      flex:1;
+      min-height:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      background:#000;
+    }
+
+    #retalhos-camera-overlay video {
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+
+    #retalhos-camera-overlay .camera-bottom {
+      min-height:145px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:13px;
+      background:#17251c;
+      padding:15px;
+    }
+
+    #retalhos-camera-overlay .camera-shutter {
+      width:76px;
+      height:76px;
+      border-radius:50%;
+      border:5px solid white;
+      background:#c96d54;
+      box-shadow:0 0 0 5px #ffffff35;
+      cursor:pointer;
+    }
+
+    #retalhos-camera-overlay .camera-shutter:disabled {
+      opacity:.45;
+      cursor:wait;
+    }
+
+    #retalhos-camera-overlay .camera-status {
+      font-size:13px;
+      color:#e4eadf;
+      text-align:center;
+      min-height:18px;
+    }
+
+    #retalhos-camera-overlay .camera-shutter:active {
+      transform:scale(.94);
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  cameraOverlay=document.createElement('div');
+  cameraOverlay.id='retalhos-camera-overlay';
+
+  cameraOverlay.innerHTML=`
+    <div class="camera-top">
+      <span class="camera-title">RETALHOS · CÂMARA</span>
+      <button class="camera-close" id="retalhosCameraClose" aria-label="Fechar">×</button>
+    </div>
+
+    <div class="camera-view">
+      <video id="retalhosCameraVideo" autoplay muted playsinline></video>
+    </div>
+
+    <div class="camera-bottom">
+      <button class="camera-shutter" id="retalhosCameraShutter" aria-label="Tirar fotografia"></button>
+      <div class="camera-status" id="retalhosCameraStatus">
+        A preparar a câmara…
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(cameraOverlay);
+
+  $('retalhosCameraClose').onclick=stopContinuousCamera;
+  $('retalhosCameraShutter').onclick=captureContinuousPhoto;
+}
+
+function updateCameraStatus(message) {
+  const status=$('retalhosCameraStatus');
+  if(status) status.textContent=message;
+}
+
+async function startCameraGPS() {
+  cameraPosition=null;
+  cameraPlace='';
+  cameraPlaceId=null;
+
+  cameraGpsPromise=(async()=>{
+    const position=await getCurrentPosition();
+
+    if(!position) return null;
+
+    cameraPosition=position;
+
+    const found=await reverseGeocode(position);
+
+    cameraPlace=found.name||'Localização atual';
+    cameraPlaceId=found.placeId||null;
+
+    return position;
+  })();
+
+  return cameraGpsPromise;
+}
+
+async function startContinuousCamera() {
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) {
+    toast('Este dispositivo não permite abrir a câmara nesta aplicação.');
+    return;
+  }
+
+  try {
+    createCameraInterface();
+
+    cameraSessionCount=0;
+    cameraBusy=false;
+
+    updateCameraStatus('A abrir a câmara…');
+
+    cameraStream=await navigator.mediaDevices.getUserMedia({
+      video:{
+        facingMode:{ideal:'environment'}
+      },
+      audio:false
+    });
+
+    const video=$('retalhosCameraVideo');
+    video.srcObject=cameraStream;
+
+    await video.play();
+
+    // A localização é procurada em segundo plano.
+    // Não impede o utilizador de fotografar.
+    startCameraGPS();
+
+    updateCameraStatus('Pronta a fotografar.');
+
+  } catch(error) {
+    console.error(error);
+
+    stopContinuousCamera();
+
+    if(error.name==='NotAllowedError'||error.name==='PermissionDeniedError') {
+      toast('É necessário autorizar o acesso à câmara.');
+    } else {
+      toast('Não foi possível iniciar a câmara.');
+    }
+  }
+}
+
+function canvasToBlob(canvas) {
+  return new Promise((resolve,reject)=>{
+    canvas.toBlob(blob=>{
+      if(blob) resolve(blob);
+      else reject(new Error('Não foi possível criar a fotografia.'));
+    },'image/jpeg',0.92);
+  });
+}
+
+async function captureContinuousPhoto() {
+  if(cameraBusy) return;
+
+  const video=$('retalhosCameraVideo');
+  const shutter=$('retalhosCameraShutter');
+
+  if(!video||!video.videoWidth||!video.videoHeight) {
+    updateCameraStatus('A câmara ainda não está pronta.');
+    return;
+  }
+
+  cameraBusy=true;
+  shutter.disabled=true;
+
+  try {
+    const canvas=document.createElement('canvas');
+
+    canvas.width=video.videoWidth;
+    canvas.height=video.videoHeight;
+
+    const context=canvas.getContext('2d');
+
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+
+    const blob=await canvasToBlob(canvas);
+
+    const filename='retalho-'+Date.now()+'.jpg';
+
+    const file=new File(
+      [blob],
+      filename,
+      {
+        type:'image/jpeg',
+        lastModified:Date.now()
+      }
+    );
+
+    updateCameraStatus('A guardar fotografia…');
+
+    const duplicate=await checkDuplicatePhoto(file);
+
+    if(duplicate.duplicate) {
+      updateCameraStatus('Esta fotografia já existe nas tuas Memórias.');
+      toast('Esta fotografia já está nas tuas Memórias.');
+      return;
+    }
+
+    // Não esperamos pelo GPS.
+    // Se ainda não chegou, a fotografia fica por localizar.
+    const position=cameraPosition;
+
+    const record={
+      blob:file,
+      place:position
+        ? (cameraPlace||'Localização atual')
+        : 'Sem localização ou a localizar',
+      placeId:position?cameraPlaceId:null,
+      createdAt:Date.now(),
+      captureDate:Date.now(),
+      name:filename,
+      fingerprint:duplicate.fingerprint
+    };
+
+    if(position) {
+      record.lat=position.lat;
+      record.lng=position.lng;
+    }
+
+    await putMemory(record);
+
+    memories=await allMemories();
+
+    drawMemories();
+
+    cameraSessionCount++;
+
+    const message=cameraSessionCount===1
+      ? '1 fotografia guardada.'
+      : cameraSessionCount+' fotografias guardadas.';
+
+    updateCameraStatus(message);
+
+    toast(position
+      ? 'Fotografia guardada.'
+      : 'Fotografia guardada em Sem localização.');
+
+    if(position) {
+      map.setView([position.lat,position.lng],13);
+    }
+
+  } catch(error) {
+    console.error(error);
+    updateCameraStatus('Não foi possível guardar. Tenta novamente.');
+    toast('Erro ao guardar a fotografia.');
+  } finally {
+    cameraBusy=false;
+
+    if($('retalhosCameraShutter')) {
+      $('retalhosCameraShutter').disabled=false;
+    }
+  }
+}
+
+function stopContinuousCamera() {
+  if(cameraStream) {
+    cameraStream.getTracks().forEach(track=>track.stop());
+    cameraStream=null;
+  }
+
+  const video=$('retalhosCameraVideo');
+
+  if(video) {
+    video.pause();
+    video.srcObject=null;
+  }
+
+  if(cameraOverlay) {
+    cameraOverlay.remove();
+    cameraOverlay=null;
+  }
+
+  const style=$('retalhos-camera-style');
+
+  if(style) style.remove();
+
+  cameraBusy=false;
+  cameraPosition=null;
+  cameraPlace='';
+  cameraPlaceId=null;
+  cameraGpsPromise=null;
+}
+
+window.addEventListener('pagehide',stopContinuousCamera);
   $('save').onclick=async()=>{
     if(!pending.length) {toast('Escolhe primeiro uma fotografia.');return}
     const typedPlace=$('place').value.trim();
