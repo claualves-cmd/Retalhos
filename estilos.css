@@ -297,24 +297,25 @@ nav {
 
 #panel {
   position: fixed;
-  top: 78px;
-  bottom: 12px;
+  top: 72px;
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: calc(min(100vw, 760px) - 28px);
+  width: min(100vw, 760px);
   z-index: 950;
-  border-radius: 20px;
+  border-radius: 22px 22px 0 0;
   background-color: var(--cream);
-  border: 2px solid rgba(255, 253, 249, 0.95);
-  box-shadow: 0 8px 26px rgba(20, 40, 30, 0.2);
+  border-top: 2px solid rgba(255, 253, 249, 0.95);
+  box-shadow: none;
   display: none;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 20px 18px;
+  padding: 20px 18px 96px;
 }
 
 #panel.open {
   display: block;
+}
 }
 
 .panel-head {
