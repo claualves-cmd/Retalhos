@@ -299,19 +299,25 @@ nav {
 
 /* Painéis interiores alinhados com a largura do mapa e barra */
 #panel {
-  position: absolute;
-  z-index: 800;
-  inset: 78px 14px 94px;
+  position: fixed;
+  top: 78px;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  z-index: 950;
   border-radius: 20px;
   background-color: var(--cream);
   border: 2px solid rgba(255, 253, 249, 0.95);
-  box-shadow: 0 8px 26px rgba(20, 40, 30, 0.18);
+  box-shadow: 0 8px 26px rgba(20, 40, 30, 0.2);
   display: none;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 20px 18px;
 }
 
-#panel.open { display: block; }
+#panel.open {
+  display: block;
+}
 
 .panel-head {
   display: flex;
