@@ -13,6 +13,13 @@ let cameraGpsPromise=null;
   const DB_NAME='retalhos-memorias-v1', STORE='memories';
   let explorePeriod='all', municipalityCatalogPromise=null, municipalityCatalog=[], geoEnrichmentPromise=null, geoProgress='';
 
+  let mapsTheme = 'antigo';
+  let mapsScope = 'world';
+  let mapsSelectedPlace = '';
+  let mapsInstance = null;
+  let mapsMarkersLayer = null;
+  let mapsPhotoUrls = [];
+
   const SHOP_PRODUCTS = [
     {
       id: 'poster-manta',
@@ -115,7 +122,7 @@ let cameraGpsPromise=null;
 
   function normalizePlace(value) {
     return String(value || 'Lugar por identificar').trim().toLocaleLowerCase('pt-PT')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      .normalize('NFD').replace(/[̀-ͯ]/g, '');
   }
 
   async function searchPlaces(query, signal) {
@@ -1376,6 +1383,300 @@ window.addEventListener('pagehide',stopContinuousCamera);
     if(!geoEnrichmentPromise&&located.length) enrichTerritories();
   }
 
+  // =====================================================
+  // RETALHOS — MAPAS (LIMPO E FUNCIONAL)
+  // Lê apenas memories; nunca altera nem apaga dados.
+  // =====================================================
+
+  let mapsTheme = 'antigo';
+  let mapsScope = 'world';
+  let mapsSelectedPlace = '';
+  let mapsInstance = null;
+  let mapsLayer = null;
+  let mapsUrls = [];
+
+  function mapsFreeUrls() {
+    mapsUrls.forEach(url => URL.revokeObjectURL(url));
+    mapsUrls = [];
+  }
+
+  function mapsPhotoSrc(memory) {
+    const blob = photoBlobOf(memory);
+    if (typeof blob === 'string') return blob;
+    if (!(blob instanceof Blob)) return '';
+    const url = URL.createObjectURL(blob);
+    mapsUrls.push(url);
+    return url;
+  }
+
+  function mapsPlaceLabel(memory) {
+    return memoryMunicipality(memory) ||
+      String(
+        memory.place ||
+        memory.location ||
+        memory.local ||
+        memory.municipality ||
+        memory.city ||
+        'Local por identificar'
+      );
+  }
+
+  function mapsInPortugal(pos) {
+    const continente = pos.lat >= 36.8 && pos.lat <= 42.2 && pos.lng >= -9.6 && pos.lng <= -6.1;
+    const acores = pos.lat >= 36.8 && pos.lat <= 39.8 && pos.lng >= -31.4 && pos.lng <= -24.9;
+    const madeira = pos.lat >= 32.3 && pos.lat <= 33.2 && pos.lng >= -17.3 && pos.lng <= -16.2;
+    return continente || acores || madeira;
+  }
+
+  function mapsFilteredList() {
+    const list = (Array.isArray(memories) ? memories : [])
+      .map(memory => ({
+        memory,
+        pos: memoryPosition(memory),
+        place: mapsPlaceLabel(memory)
+      }))
+      .filter(item => item.pos && photoBlobOf(item.memory));
+
+    if (mapsScope === 'place' && mapsSelectedPlace) {
+      return list.filter(item => item.place === mapsSelectedPlace);
+    }
+    if (mapsScope === 'portugal') {
+      return list.filter(item => mapsInPortugal(item.pos));
+    }
+    if (mapsScope === 'europe') {
+      return list.filter(item =>
+        item.pos.lat >= 34 && item.pos.lat <= 72 &&
+        item.pos.lng >= -25 && item.pos.lng <= 35
+      );
+    }
+    return list;
+  }
+
+  function mapsOpenAt(memory) {
+    if (!Array.isArray(memories)) return;
+    const idx = memories.indexOf(memory);
+    if (idx >= 0) openViewer(memories, idx);
+  }
+
+  function mapsDrawMap(items) {
+    const box = $('maps-map');
+    if (!box) return;
+
+    if (!window.L) {
+      box.innerHTML = '<div class="maps-empty">Mapa indisponível sem ligação.</div>';
+      return;
+    }
+
+    if (!mapsInstance) {
+      mapsInstance = L.map(box, { zoomControl: true, preferCanvas: true });
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        { attribution: 'Tiles © Esri' }
+      ).addTo(mapsInstance);
+      mapsLayer = L.layerGroup().addTo(mapsInstance);
+    }
+
+    mapsLayer.clearLayers();
+
+    items.forEach(item => {
+      const srcUrl = mapsPhotoSrc(item.memory);
+      const icon = L.divIcon({
+        className: 'maps-pin',
+        html: `<div class="maps-pin-img"><img src="${escapeHtml(srcUrl)}" alt=""></div>`,
+        iconSize: [52, 52],
+        iconAnchor: [26, 26]
+      });
+
+      const marker = L.marker([item.pos.lat, item.pos.lng], { icon })
+        .bindTooltip(escapeHtml(item.place));
+      marker.on('click', () => mapsOpenAt(item.memory));
+      marker.addTo(mapsLayer);
+    });
+
+    if (items.length > 1) {
+      const bounds = L.latLngBounds(items.map(i => [i.pos.lat, i.pos.lng]));
+      mapsInstance.fitBounds(bounds, { padding: [32, 32], maxZoom: mapsScope === 'world' ? 5 : 10 });
+    } else if (items.length === 1) {
+      mapsInstance.setView([items[0].pos.lat, items[0].pos.lng], mapsScope === 'place' ? 11 : 7);
+    } else if (mapsScope === 'portugal') {
+      mapsInstance.setView([39.5, -8], 6);
+    } else if (mapsScope === 'europe') {
+      mapsInstance.setView([50, 12], 4);
+    } else {
+      mapsInstance.setView([39.5, -8], 3);
+    }
+
+    setTimeout(() => { if (mapsInstance) mapsInstance.invalidateSize(); }, 120);
+  }
+
+  function mapsDrawGallery(items) {
+    const grid = $('maps-gallery');
+    if (!grid) return;
+
+    if (!items.length) {
+      grid.innerHTML = '<div class="maps-empty">Sem fotografias com localização para este filtro.</div>';
+      return;
+    }
+
+    grid.innerHTML = items.map((item, i) => {
+      const srcUrl = mapsPhotoSrc(item.memory);
+      return `
+        <button type="button" class="maps-thumb" data-maps-idx="${i}">
+          <img src="${escapeHtml(srcUrl)}" alt="${escapeHtml(item.place)}" loading="lazy">
+          <span>${escapeHtml(item.place)}</span>
+        </button>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-maps-idx]').forEach(btn => {
+      btn.onclick = () => mapsOpenAt(items[Number(btn.dataset.mapsIdx)].memory);
+    });
+  }
+
+  function mapsRefresh() {
+    mapsFreeUrls();
+    const items = mapsFilteredList();
+    const root = $('maps-root');
+    if (root) root.dataset.theme = mapsTheme;
+
+    const countEl = $('maps-count');
+    if (countEl) {
+      countEl.textContent = items.length + (items.length === 1 ? ' fotografia' : ' fotografias');
+    }
+
+    $('panelContent')?.querySelectorAll('.maps-theme-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.theme === mapsTheme);
+    });
+
+    mapsDrawMap(items);
+    mapsDrawGallery(items);
+  }
+
+  function renderMapsPanel() {
+    const content = $('panelContent');
+    if (!content) return;
+
+    mapsFreeUrls();
+    if (mapsInstance) {
+      mapsInstance.remove();
+      mapsInstance = null;
+      mapsLayer = null;
+    }
+
+    const places = [...new Set(mapsFilteredList().map(i => i.place))]
+      .sort((a, b) => a.localeCompare(b, 'pt-PT'));
+
+    const allPlaces = [...new Set(
+      (Array.isArray(memories) ? memories : [])
+        .filter(m => memoryPosition(m) && photoBlobOf(m))
+        .map(m => mapsPlaceLabel(m))
+    )].sort((a, b) => a.localeCompare(b, 'pt-PT'));
+
+    content.innerHTML = `
+      <div id="maps-root" class="maps-box" data-theme="${mapsTheme}">
+        <div class="maps-themes">
+          <button type="button" class="maps-theme-btn" data-theme="antigo"><span>📜</span>Antigo</button>
+          <button type="button" class="maps-theme-btn" data-theme="desenho"><span>✏️</span>Desenho</button>
+          <button type="button" class="maps-theme-btn" data-theme="pintura"><span>🎨</span>Pintura</button>
+          <button type="button" class="maps-theme-btn" data-theme="anos60"><span>🌼</span>Anos 60</button>
+        </div>
+
+        <div class="maps-bar">
+          <select id="maps-scope" aria-label="Abrangência do mapa">
+            <option value="world">Mundo</option>
+            <option value="europe">Europa</option>
+            <option value="portugal">Portugal</option>
+            <option value="place">Localidade</option>
+          </select>
+
+          <select id="maps-place" aria-label="Escolher localidade" ${mapsScope === 'place' ? '' : 'hidden'}>
+            <option value="">Todas as localidades</option>
+            ${allPlaces.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
+          </select>
+
+          <span id="maps-count" class="maps-count"></span>
+        </div>
+
+        <div id="maps-map" class="maps-map"></div>
+
+        <h3 class="maps-sub">Retalhos no mapa</h3>
+        <div id="maps-gallery" class="maps-gallery"></div>
+      </div>
+    `;
+
+    if (!$('maps-css')) {
+      const style = document.createElement('style');
+      style.id = 'maps-css';
+      style.textContent = `
+        .maps-box { padding: 14px; border-radius: 14px; transition: background .2s, color .2s; }
+        .maps-themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+        .maps-theme-btn { border: 1px solid var(--border, #ccc); border-radius: 10px; padding: 10px 4px; background: var(--card, #fff); color: inherit; font-size: 11px; cursor: pointer; }
+        .maps-theme-btn span { display: block; font-size: 18px; margin-bottom: 4px; }
+        .maps-theme-btn.active { border-color: var(--accent, #b58b55); background: var(--accent-soft, #eee5d8); font-weight: 600; }
+        .maps-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .maps-bar select { padding: 9px 10px; border-radius: 9px; border: 1px solid var(--border, #ccc); background: var(--card, #fff); color: inherit; }
+        .maps-count { font-size: 12px; opacity: .75; margin-left: auto; }
+        .maps-map { width: 100%; height: 360px; border-radius: 12px; overflow: hidden; background: #ddd; }
+        .maps-pin { background: none; border: none; }
+        .maps-pin-img { width: 48px; height: 48px; border: 2px solid #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px #0007; }
+        .maps-pin-img img { width: 100%; height: 100%; object-fit: cover; }
+        .maps-sub { margin: 18px 0 10px; font-size: 15px; }
+        .maps-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .maps-thumb { border: 0; padding: 0; background: none; color: inherit; text-align: left; cursor: pointer; min-width: 0; }
+        .maps-thumb img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; }
+        .maps-thumb span { display: block; font-size: 11px; padding-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .maps-empty { grid-column: 1 / -1; padding: 24px 10px; text-align: center; opacity: .7; font-size: 13px; }
+
+        .maps-box[data-theme="antigo"] { background: #e8dcc0; color: #493a29; }
+        .maps-box[data-theme="antigo"] img { filter: sepia(.75) contrast(.92) saturate(.8); }
+        .maps-box[data-theme="antigo"] .leaflet-tile-pane { filter: sepia(.6) contrast(.95); }
+
+        .maps-box[data-theme="desenho"] { background: #f4f1ea; color: #2b2b2b; }
+        .maps-box[data-theme="desenho"] img { filter: saturate(.65) contrast(1.2) brightness(1.05); }
+        .maps-box[data-theme="desenho"] .leaflet-tile-pane { filter: grayscale(.7) contrast(1.25) brightness(1.08); }
+
+        .maps-box[data-theme="pintura"] { background: #e6dfd5; color: #362f2d; }
+        .maps-box[data-theme="pintura"] img { filter: saturate(1.3) contrast(.92); }
+        .maps-box[data-theme="pintura"] .leaflet-tile-pane { filter: saturate(1.25); }
+
+        .maps-box[data-theme="anos60"] { background: #f0dfb8; color: #604b36; }
+        .maps-box[data-theme="anos60"] img { filter: sepia(.35) saturate(1.45) contrast(.92); }
+        .maps-box[data-theme="anos60"] .leaflet-tile-pane { filter: sepia(.35) saturate(1.35); }
+
+        @media (max-width: 420px) {
+          .maps-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .maps-map { height: 300px; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    content.querySelectorAll('.maps-theme-btn').forEach(btn => {
+      btn.onclick = () => {
+        mapsTheme = btn.dataset.theme;
+        mapsRefresh();
+      };
+    });
+
+    const scopeEl = $('maps-scope');
+    const placeEl = $('maps-place');
+    scopeEl.value = mapsScope;
+    placeEl.value = mapsSelectedPlace;
+
+    scopeEl.onchange = () => {
+      mapsScope = scopeEl.value;
+      placeEl.hidden = mapsScope !== 'place';
+      mapsRefresh();
+    };
+
+    placeEl.onchange = () => {
+      mapsSelectedPlace = placeEl.value;
+      mapsRefresh();
+    };
+
+    mapsRefresh();
+  }
+
   // =========================
   // PERFIL PESSOAL RETALHOS
   // =========================
@@ -1770,6 +2071,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
     const titles={
       memories:'As minhas memórias',
       explore:'Explorar',
+      maps:'Os teus mapas',
       profile:'O meu perfil',
       shop:'A loja'
     };
@@ -1813,6 +2115,10 @@ window.addEventListener('pagehide',stopContinuousCamera);
 
       renderExplorePanel();
 
+    } else if(tab==='maps') {
+
+      renderMapsPanel();
+
     } else if(tab==='profile') {
 
       renderProfilePanel();
@@ -1831,6 +2137,12 @@ window.addEventListener('pagehide',stopContinuousCamera);
   }
 
   function returnToMap() {
+    if (mapsInstance) {
+      mapsInstance.remove();
+      mapsInstance = null;
+      mapsLayer = null;
+    }
+    mapsFreeUrls();
     $('panel').classList.remove('open');
     $('map-wrap').style.display='block';
     document.querySelectorAll('.nav-item').forEach(button=>button.classList.remove('active'));
