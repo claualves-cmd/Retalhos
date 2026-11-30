@@ -602,7 +602,27 @@ input[type=text], input[type=date] {
   text-align: center;
   box-shadow: 0 4px 15px #172a2240;
 }
+/* Painel alinhado com a barra de navegação e sem segundo quadro solto por baixo */
+#panel {
+  position: absolute;
+  z-index: 800;
+  inset: 78px 14px 88px;
+  border-radius: 20px;
+  background-color: var(--cream);
+  border: 2px solid rgba(255, 253, 249, 0.95);
+  box-shadow: 0 8px 26px rgba(20, 40, 30, 0.18);
+  display: none;
+  overflow-y: auto;
+  padding: 20px 18px;
+}
 
+#panel.open {
+  display: block;
+}
+
+/* =================================
+   EXPLORAR — ESTATÍSTICAS COM VIDA
+================================= */
 /* =================================
    EXPLORAR — ESTATÍSTICAS COM VIDA
 ================================= */
