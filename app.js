@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
  let map, db, memories=[], pending=[], selectedLatLng=null, selectedPlaceId=null;
 let choosingOnMap=false, assigningOnMap=false, previewUrl=null, galleryUrls=[], markerUrls=[], searchTimer=null;
-let captureSource="gallery", cameraPosition=null, cameraPlace="", cameraPlaceId=null;
+let captureSource="gallery", cameraPosition=null, cameraPlace="", cameraPlaceId=null, cameraCountry="";
 let viewerItems=[], viewerIndex=0, viewerUrl=null, currentPlaceKey=null;
 
 let cameraStream=null;
@@ -71,6 +71,14 @@ let cameraGpsPromise=null;
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
 
+  function cleanCountryName(value) {
+    return String(value || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function normalizeCountryKey(value) {
+    return normalizePlace(cleanCountryName(value));
+  }
+
   async function searchPlaces(query, signal) {
     const q=String(query||'').trim();
     if(q.length<2) return [];
@@ -107,6 +115,7 @@ let cameraGpsPromise=null;
         ].filter(Boolean).filter((value,index,array)=>array.indexOf(value)===index).join(', ');
         results.push({
           name,context,lat:Number(coords[1]),lng:Number(coords[0]),
+          country:cleanCountryName(p.country||''),
           placeId:p.osm_type&&p.osm_id ? p.osm_type+'-'+p.osm_id : '',
           category:p.osm_key||p.type||''
         });
@@ -129,6 +138,7 @@ let cameraGpsPromise=null;
          .join(', ');
         results.push({
           name,context,lat,lng,
+          country:cleanCountryName(a.country||''),
           placeId:item.osm_type&&item.osm_id ? item.osm_type+'-'+item.osm_id : '',
           category:item.type||item.category||''
         });
@@ -620,6 +630,7 @@ async function checkDuplicatePhoto(blob) {
         delete updated.distrito;
         delete updated.regionName;
         delete updated.countryName;
+        delete updated.country;
         delete updated.geoCheckedAt;
         await updateMemory(updated);
       }
@@ -950,7 +961,16 @@ async function checkDuplicatePhoto(blob) {
       for(const id of selected) {
         const memory=memories.find(item=>Number(item.id)===id);
         if(!memory) continue;
-        await updateMemory({...memory,place,placeId:selectedPlaceId||null,lat:selectedLatLng.lat,lng:selectedLatLng.lng});
+        const updated={...memory,place,placeId:selectedPlaceId||null,lat:selectedLatLng.lat,lng:selectedLatLng.lng};
+        delete updated.municipalityName;
+        delete updated.concelhoName;
+        delete updated.districtName;
+        delete updated.distrito;
+        delete updated.regionName;
+        delete updated.countryName;
+        delete updated.country;
+        delete updated.geoCheckedAt;
+        await updateMemory(updated);
       }
       memories=await allMemories();
       geoEnrichmentPromise=null;
@@ -968,7 +988,7 @@ async function checkDuplicatePhoto(blob) {
 
   function openModal(source='gallery') {
     pending=[]; selectedLatLng=null; selectedPlaceId=null; choosingOnMap=false;
-    captureSource=source; cameraPosition=null; cameraPlace=''; cameraPlaceId=null;
+    captureSource=source; cameraPosition=null; cameraPlace=''; cameraPlaceId=null; cameraCountry='';
     $('fileInput').value=''; $('place').value=''; $('captureDate').value=localToday();
     $('placeSuggestions').style.display='none'; $('preview').style.display='none';
     if(previewUrl) {URL.revokeObjectURL(previewUrl);previewUrl=null}
@@ -1098,7 +1118,7 @@ async function checkDuplicatePhoto(blob) {
       cameraPosition=await getCurrentPosition();
       if(cameraPosition) {
         const found=await reverseGeocode(cameraPosition);
-        cameraPlace=found.name; cameraPlaceId=found.placeId;
+        cameraPlace=found.name; cameraPlaceId=found.placeId; cameraCountry=found.country||'';
         selectedLatLng=cameraPosition; selectedPlaceId=cameraPlaceId;
         $('place').value=cameraPlace;
         $('locationNote').textContent='Localização obtida: '+cameraPlace+'. A fotografia será colocada nesse retalho.';
@@ -1130,14 +1150,16 @@ async function checkDuplicatePhoto(blob) {
   }
 
   async function reverseGeocode(position) {
+    const fallbackCountry = isPortugalPosition(position) ? 'Portugal' : '';
     try {
       const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=14&lat='+position.lat+'&lon='+position.lng+'&accept-language=pt-PT';
       const response=await fetch(url);
       if(!response.ok) throw new Error('reverse geocode');
       const data=await response.json(),a=data.address||{};
       const name=a.village||a.town||a.city||a.hamlet||a.suburb||a.neighbourhood||a.municipality||data.name||'Localização atual';
-      return {name,placeId:data.osm_id?String(data.osm_type||'place')+'-'+data.osm_id:null};
-    } catch(error) { return {name:'Localização atual',placeId:null}; }
+      const country=cleanCountryName(a.country||'')||fallbackCountry;
+      return {name,country,placeId:data.osm_id?String(data.osm_type||'place')+'-'+data.osm_id:null};
+    } catch(error) { return {name:'Localização atual',country:fallbackCountry,placeId:null}; }
   }
 // =====================================
 // CÂMARA CONTÍNUA RETALHOS
@@ -1280,6 +1302,7 @@ async function startCameraGPS() {
   cameraPosition=null;
   cameraPlace='';
   cameraPlaceId=null;
+  cameraCountry='';
 
   cameraGpsPromise=(async()=>{
     const position=await getCurrentPosition();
@@ -1292,6 +1315,7 @@ async function startCameraGPS() {
 
     cameraPlace=found.name||'Localização atual';
     cameraPlaceId=found.placeId||null;
+    cameraCountry=found.country||'';
 
     return position;
   })();
@@ -1425,6 +1449,8 @@ async function captureContinuousPhoto() {
     if(position) {
       record.lat=position.lat;
       record.lng=position.lng;
+      const inferredCountry=cameraCountry||(isPortugalPosition(position)?'Portugal':'');
+      if(inferredCountry) record.countryName=inferredCountry;
     }
 
     await putMemory(record);
@@ -1488,6 +1514,7 @@ function stopContinuousCamera() {
   cameraPosition=null;
   cameraPlace='';
   cameraPlaceId=null;
+  cameraCountry='';
   cameraGpsPromise=null;
 }
 
@@ -1560,6 +1587,11 @@ window.addEventListener('pagehide',stopContinuousCamera);
       if(position) {
         record.lat=position.lat;
         record.lng=position.lng;
+        if(positionSource==='camera'&&cameraCountry) {
+          record.countryName=cameraCountry;
+        } else if(isPortugalPosition(position)) {
+          record.countryName='Portugal';
+        }
         lastPosition=position;
       }
 
@@ -1573,6 +1605,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
     cameraPosition=null;
     cameraPlace='';
     cameraPlaceId=null;
+    cameraCountry='';
     memories=await allMemories();
     geoEnrichmentPromise=null;
     geoProgress='';
@@ -1629,6 +1662,14 @@ window.addEventListener('pagehide',stopContinuousCamera);
   function memoryMunicipality(memory){return memory.municipalityName||memory.concelhoName||''}
   function unitForMemory(memory){return memoryDistrict(memory)}
 
+  function memoryCountry(memory){
+    const explicit=cleanCountryName(memory.countryName||memory.country||'');
+    if(explicit) return explicit;
+    const p=memoryPosition(memory);
+    if(p&&isPortugalPosition(p)) return 'Portugal';
+    return '';
+  }
+
   async function loadMunicipalityCatalog(){
     if(municipalityCatalogPromise) return municipalityCatalogPromise;
     municipalityCatalogPromise=(async()=>{
@@ -1651,13 +1692,19 @@ window.addEventListener('pagehide',stopContinuousCamera);
     const data=await response.json();
     const municipality=data.concelho||data.municipio||'',district=data.distrito||data.district||'';
     if(!municipality&&!district) throw new Error('A resposta geográfica não contém concelho.');
-    return {municipalityName:municipality,districtName:district};
+    return {municipalityName:municipality,districtName:district,countryName:isPortugalPosition(position)?'Portugal':''};
   }
 
   async function enrichTerritories(){
     if(geoEnrichmentPromise) return geoEnrichmentPromise;
     geoEnrichmentPromise=(async()=>{
-      const candidates=memories.filter(memory=>{const p=memoryPosition(memory);return p&&!memory.municipalityName&&!memory.concelhoName&&isPortugalPosition(p)});
+      const candidates=memories.filter(memory=>{
+        const p=memoryPosition(memory);
+        if(!p) return false;
+        const missingPt=isPortugalPosition(p)&&!memory.municipalityName&&!memory.concelhoName;
+        const missingCountry=!cleanCountryName(memory.countryName||memory.country||'');
+        return missingPt||missingCountry;
+      });
       const coordinateGroups=new Map();
       candidates.forEach(memory=>{
         const p=memoryPosition(memory),key=p.lat.toFixed(3)+','+p.lng.toFixed(3);
@@ -1666,18 +1713,46 @@ window.addEventListener('pagehide',stopContinuousCamera);
       });
       const groups=[...coordinateGroups.values()];let completed=0,failed=0;
       for(const group of groups){
+        const hasPt=isPortugalPosition(group.position);
+        const needsPt=hasPt&&group.items.some(m=>!m.municipalityName&&!m.concelhoName);
+        const needsCountry=group.items.some(m=>!cleanCountryName(m.countryName||m.country||''));
+        let resolvedPt=null,resolvedCountry='';
         try{
-          const result=await geocodeTerritory(group.position);
-          for(const memory of group.items){
-            const updated={...memory,...result,geoCheckedAt:Date.now()};
-            updated.regionName=municipalityRegion(result.municipalityName,result.districtName,group.position);
-            await updateMemory(updated);
+          if(needsPt){
+            resolvedPt=await geocodeTerritory(group.position);
+            resolvedCountry=resolvedPt.countryName||(hasPt?'Portugal':'');
+          } else if(hasPt){
+            resolvedCountry='Portugal';
           }
-          completed++;
+          if(needsCountry&&!resolvedCountry){
+            const rev=await reverseGeocode(group.position);
+            resolvedCountry=rev.country||'';
+          }
+          if(resolvedPt||resolvedCountry){
+            for(const memory of group.items){
+              const updated={...memory,geoCheckedAt:Date.now()};
+              if(resolvedPt){
+                updated.municipalityName=resolvedPt.municipalityName;
+                updated.districtName=resolvedPt.districtName;
+                updated.regionName=municipalityRegion(resolvedPt.municipalityName,resolvedPt.districtName,group.position);
+              } else if(hasPt&&!memory.regionName){
+                const reg=municipalityRegion(memory.municipalityName||memory.concelhoName,memoryDistrict(memory),group.position);
+                if(reg) updated.regionName=reg;
+              }
+              if(resolvedCountry&&!cleanCountryName(memory.countryName||memory.country||'')){
+                updated.countryName=resolvedCountry;
+              }
+              await updateMemory(updated);
+            }
+            completed++;
+          } else {
+            failed++;
+          }
         }catch(error){failed++}
-        geoProgress='A identificar os lugares: '+completed+' de '+groups.length+(failed?' · '+failed+' por identificar':'')+'.';
+        geoProgress='A identificar os lugares e países: '+completed+' de '+groups.length+(failed?' · '+failed+' por identificar':'')+'.';
         if(completed+failed<groups.length) await new Promise(resolve=>setTimeout(resolve,1050));
       }
+      if(!groups.length) geoProgress='Territórios e países atualizados neste dispositivo.';
       memories=await allMemories();
       if($('panel').classList.contains('open')&&$('panelTitle').textContent==='Explorar') renderExplorePanel();
     })();
@@ -1701,24 +1776,40 @@ window.addEventListener('pagehide',stopContinuousCamera);
     const visitedRegions=new Set(scoped.map(memoryRegion).filter(Boolean));
     const visitedUnits=new Set(scoped.map(unitForMemory).filter(Boolean).map(territoryName));
     const visitedMunicipalities=new Set(scoped.map(memoryMunicipality).filter(Boolean).map(territoryName));
+    const countryBuckets=new Map();
+    located.forEach(memory=>{
+      const country=memoryCountry(memory);
+      if(!country) return;
+      const key=normalizeCountryKey(country);
+      if(!countryBuckets.has(key)) countryBuckets.set(key,{name:country,count:0,places:new Set()});
+      const entry=countryBuckets.get(key);
+      entry.count++;
+      const placeLabel=cleanCountryName(memory.place||'');
+      if(placeLabel&&normalizePlace(placeLabel)!=='sem localizacao ou a localizar'&&normalizePlace(placeLabel)!=='lugar por identificar') {
+        entry.places.add(normalizePlace(placeLabel));
+      }
+    });
+    const countries=[...countryBuckets.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'pt-PT'));
     const missingRegions=NUTS_REGIONS.filter(name=>!visitedRegions.has(name));
     const missingUnits=[...DISTRICTS,...AUTONOMOUS].filter(name=>!visitedUnits.has(territoryName(name)));
     const missingMunicipalities=municipalityCatalog.filter(name=>!visitedMunicipalities.has(territoryName(name)));
     const years=new Map();memories.forEach(memory=>{const year=dateYear(captureTime(memory));years.set(year,(years.get(year)||0)+1)});
     const yearEntries=[...years.entries()].sort((a,b)=>a[0]==='Sem data'?1:b[0]==='Sem data'?-1:Number(b[0])-Number(a[0]));
-    const maxPlace=Math.max(1,...places.map(item=>item.items.length)),maxYear=Math.max(1,...yearEntries.map(item=>item[1]));
+    const maxCountry=Math.max(1,...countries.map(item=>item.count)),maxPlace=Math.max(1,...places.map(item=>item.items.length)),maxYear=Math.max(1,...yearEntries.map(item=>item[1]));
+    const countryRows=countries.length?countries.map((item,index)=>'<div class="stats-row"><span class="stats-rank">'+(index+1)+'</span><div class="stats-row-main"><strong>'+escapeHtml(item.name)+'</strong><small>'+item.count+(item.count===1?' fotografia':' fotografias')+(item.places.size?' · '+item.places.size+(item.places.size===1?' local':' locais'):'')+'</small><div class="stats-track"><i style="width:'+Math.round(item.count/maxCountry*100)+'%"></i></div></div><span class="stats-row-count">'+item.count+'</span></div>').join(''):'<div class="stats-empty">Ainda não há países identificados nas fotografias com localização. Quando guardares ou enriqueceres memórias com GPS, os países aparecem aqui.</div>';
     const placeRows=places.length?places.slice(0,5).map((group,index)=>'<div class="stats-row"><span class="stats-rank">'+(index+1)+'</span><div class="stats-row-main"><strong>'+escapeHtml(group.place)+'</strong><small>'+group.items.length+(group.items.length===1?' fotografia':' fotografias')+'</small><div class="stats-track"><i style="width:'+Math.round(group.items.length/maxPlace*100)+'%"></i></div></div><span class="stats-row-count">'+group.items.length+'</span></div>').join(''):'<div class="stats-empty">Ainda não há lugares identificados. Quando associares fotografias a locais, os teus lugares começam a aparecer aqui.</div>';
     const yearRows=yearEntries.length?yearEntries.map(([year,count])=>'<div class="stats-row"><div class="stats-row-main"><strong>'+escapeHtml(year)+'</strong><small>'+count+(count===1?' memória':' memórias')+'</small><div class="stats-track"><i style="width:'+Math.round(count/maxYear*100)+'%"></i></div></div><span class="stats-row-count">'+count+'</span></div>').join(''):'<div class="stats-empty">Assim que guardares fotografias, poderás acompanhar a tua história ano após ano.</div>';
     const periodOptions='<option value="all"'+(period==='all'?' selected':'')+'>Desde sempre</option>'+allYears.map(year=>'<option value="'+year+'"'+(period===year?' selected':'')+'>'+year+'</option>').join('');
     const municipalityMissing=municipalityCatalog.length?'<details><summary>Ver os '+missingMunicipalities.length+' concelhos ainda por visitar</summary><div class="municipality-list">'+(missingMunicipalities.length?missingMunicipalities.map(name=>'<span>'+escapeHtml(name)+'</span>').join(''):'<span>Já visitaste todos os concelhos.</span>')+'</div></details>':'<p>Não foi possível carregar a lista completa dos concelhos. As regiões e unidades territoriais continuam disponíveis.</p>';
-    const progressStatus=geoProgress||(located.length?'A identificar os concelhos e distritos das fotografias com GPS em Portugal.':'As fotografias com localização serão analisadas quando existirem.');
+    const progressStatus=geoProgress||(located.length?'A identificar os países, concelhos e distritos das fotografias com GPS.':'As fotografias com localização serão analisadas quando existirem.');
     $('panelContent').innerHTML='<p class="stats-intro">Cada fotografia é uma pequena parte do teu mundo. Descobre quanto território já faz parte da tua história.</p>'+
       '<div class="stats-period"><label for="statsPeriod">Período das visitas</label><select id="statsPeriod">'+periodOptions+'</select></div>'+
       '<div class="stats-circle-grid">'+circleMarkup('Regiões NUTS II',visitedRegions.size,9,'Portugal · 9 regiões')+circleMarkup('Distritos e Regiões Autónomas',visitedUnits.size,20,'18 distritos + 2 regiões autónomas')+circleMarkup('Concelhos',visitedMunicipalities.size,308,'Cada concelho conta uma vez')+'</div>'+
-      '<div class="stats-grid"><article class="stat-card"><div class="stat-icon">▧</div><strong>'+scoped.length+'</strong><span>'+(scoped.length===1?'Fotografia no período':'Fotografias no período')+'</span></article>'+
+      '<div class="stats-grid"><article class="stat-card"><div class="stat-icon">◐</div><strong>'+countries.length+'</strong><span>'+(countries.length===1?'País no período':'Países no período')+'</span></article>'+
       '<article class="stat-card"><div class="stat-icon">⌖</div><strong>'+places.length+'</strong><span>'+(places.length===1?'Lugar com memórias':'Lugares com memórias')+'</span></article>'+
       '<article class="stat-card"><div class="stat-icon">◎</div><strong>'+located.length+'</strong><span>'+(located.length===1?'Fotografia com GPS':'Fotografias com GPS')+'</span></article>'+
       '<article class="stat-card"><div class="stat-icon">▱</div><strong>'+unlocated+'</strong><span>'+(unlocated===1?'Por organizar':'Por organizar')+'</span></article></div>'+
+      '<h3 class="stats-section-title">Os teus países</h3>'+countryRows+
       '<h3 class="stats-section-title">O que ainda te falta visitar?</h3>'+
       '<section class="stats-missing"><h4>Regiões por descobrir · '+missingRegions.length+'</h4><div class="stats-missing-list">'+(missingRegions.length?missingRegions.map(name=>'<span>'+escapeHtml(name)+'</span>').join(''):'<span>Já visitaste todas as regiões!</span>')+'</div></section>'+
       '<section class="stats-missing"><h4>Distritos e Regiões Autónomas · '+missingUnits.length+'</h4><div class="stats-missing-list">'+(missingUnits.length?missingUnits.map(name=>'<span>'+escapeHtml(name)+'</span>').join(''):'<span>Já visitaste todas as unidades!</span>')+'</div></section>'+
@@ -1726,7 +1817,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
       '<h3 class="stats-section-title">Os teus lugares mais fotografados</h3>'+placeRows+
       '<h3 class="stats-section-title">A tua história ao longo dos anos</h3>'+yearRows+
       '<div class="stats-status" id="geoStatus">'+escapeHtml(progressStatus)+'</div>'+
-      '<p class="stats-footnote">Uma visita conta quando existe pelo menos uma fotografia com localização nesse território. Fotografias repetidas no mesmo concelho não aumentam o progresso. A divisão regional segue a NUTS 2024. A identificação de concelhos em Portugal usa coordenadas GPS e a GEO API PT; os dados geográficos ficam guardados neste dispositivo.</p>';
+      '<p class="stats-footnote">Uma visita conta quando existe pelo menos uma fotografia com localização nesse território. Fotografias repetidas no mesmo concelho não aumentam o progresso. A divisão regional segue a NUTS 2024. A identificação de concelhos em Portugal usa coordenadas GPS e a GEO API PT; os países usam coordenadas GPS/geocodificação e os dados geográficos ficam guardados neste dispositivo.</p>';
     $('statsPeriod').onchange=event=>{explorePeriod=event.target.value;renderExplorePanel()};
     if(!loadMunicipalityCatalog.loaded) loadMunicipalityCatalog().then(()=>{
       loadMunicipalityCatalog.loaded=true;
@@ -1778,16 +1869,9 @@ window.addEventListener('pagehide',stopContinuousCamera);
 
     const countries = new Set(
       memories.map(memory =>
-        memory.countryName || memory.country || ''
+        normalizeCountryKey(memoryCountry(memory))
       ).filter(Boolean)
     );
-
-    if (!countries.size && memories.some(memory => {
-      const position = memoryPosition(memory);
-      return position && isPortugalPosition(position);
-    })) {
-      countries.add('Portugal');
-    }
 
     return {
       memories: memories.length,
