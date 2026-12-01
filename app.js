@@ -1615,154 +1615,28 @@ window.addEventListener('pagehide',stopContinuousCamera);
     $('cancelProfile').onclick = renderProfilePanel;
   }
 
-  function renderShopPanel() {
-    const categories = [
-      { id: 'all', label: 'Tudo' },
-      { id: 'posters', label: 'Pósteres' },
-      { id: 'albuns', label: 'Cadernos e postais' },
-      { id: 'digital', label: 'Digital' }
-    ];
 
-    const filtered = shopCategory === 'all'
-      ? SHOP_PRODUCTS
-      : SHOP_PRODUCTS.filter(item => item.category === shopCategory);
 
-    const activeProduct = SHOP_PRODUCTS.find(item => item.id === shopSelectedId) || SHOP_PRODUCTS[0];
-    if (!activeProduct.formats[shopFormatIndex]) shopFormatIndex = 0;
-    const unitPrice = activeProduct.basePrice + (activeProduct.formatPrices[shopFormatIndex] || 0);
-    const totalPrice = shopCart.reduce((sum, entry) => sum + entry.price * entry.qty, 0);
-    const totalCount = shopCart.reduce((sum, entry) => sum + entry.qty, 0);
-
-    $('panelContent').innerHTML = `
-      <div class="shop-hero">
-        <span class="shop-kicker">RETALHOS · EDIÇÕES E MEMÓRIAS</span>
-        <h3>Transforma os teus lugares em objetos duradouros.</h3>
-        <p>Tens atualmente ${memories.length} ${memories.length === 1 ? 'memória guardada' : 'memórias guardadas'} neste dispositivo para inspirar as tuas edições.</p>
-      </div>
-
-      <div class="shop-filters" role="tablist" aria-label="Categorias da loja">
-        ${categories.map(cat => `
-          <button type="button" class="shop-filter ${shopCategory === cat.id ? 'active' : ''}" data-shop-cat="${cat.id}">
-            ${escapeHtml(cat.label)}
-          </button>
-        `).join('')}
-      </div>
-
-      <div class="shop-grid">
-        ${filtered.map(product => `
-          <article class="shop-card">
-            <div>
-              <span class="shop-tag">${escapeHtml(product.tag)}</span>
-              <h4>${escapeHtml(product.name)}</h4>
-              <p>${escapeHtml(product.description)}</p>
-            </div>
-            <div class="shop-card-foot">
-              <strong class="shop-price">${product.basePrice} €</strong>
-              <button type="button" class="shop-add-btn" data-shop-select="${product.id}">Personalizar</button>
-            </div>
-          </article>
-        `).join('')}
-      </div>
-
-      <div class="shop-customizer">
-        <h4>Personalizar · ${escapeHtml(activeProduct.name)}</h4>
-        <label class="field" for="shopFormatSelect" style="margin-top:0">Formato ou variante</label>
-        <select id="shopFormatSelect" class="shop-format-select">
-          ${activeProduct.formats.map((fmt, idx) => `
-            <option value="${idx}" ${idx === shopFormatIndex ? 'selected' : ''}>${escapeHtml(fmt)}</option>
-          `).join('')}
-        </select>
-        <button type="button" class="primary" id="shopAddToCart" style="width:100%">
-          Adicionar ao saco · ${unitPrice} €
-        </button>
-      </div>
-
-      <div class="shop-cart">
-        <h4>Saco (${totalCount})</h4>
-        ${shopCart.length
-          ? shopCart.map((entry, idx) => `
-              <div class="shop-cart-row">
-                <div>
-                  <strong>${escapeHtml(entry.name)}</strong><br>
-                  <span style="color:var(--muted)">${escapeHtml(entry.format)} · ${entry.qty}×</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px">
-                  <strong>${entry.price * entry.qty} €</strong>
-                  <button type="button" class="shop-remove-btn" data-shop-remove="${idx}">Remover</button>
-                </div>
-              </div>
-            `).join('') + `
-              <div class="shop-cart-row" style="font-weight:bold;padding-top:12px">
-                <span>Total estimado</span>
-                <span>${totalPrice} €</span>
-              </div>
-              <button type="button" class="secondary" id="shopClearCart" style="width:100%;margin-top:10px">Limpar saco</button>
-            `
-          : '<p style="color:var(--muted);font-size:12px;margin:0">Ainda não adicionaste artigos ao saco.</p>'
-        }
-      </div>
-    `;
-
-    $('panelContent').querySelectorAll('[data-shop-cat]').forEach(btn => {
-      btn.onclick = () => {
-        shopCategory = btn.dataset.shopCat;
-        renderShopPanel();
-      };
-    });
-
-    $('panelContent').querySelectorAll('[data-shop-select]').forEach(btn => {
-      btn.onclick = () => {
-        shopSelectedId = btn.dataset.shopSelect;
-        shopFormatIndex = 0;
-        renderShopPanel();
-      };
-    });
-
-    const formatSelect = $('shopFormatSelect');
-    if (formatSelect) {
-      formatSelect.onchange = () => {
-        shopFormatIndex = Number(formatSelect.value) || 0;
-        renderShopPanel();
-      };
-    }
-
-    const addBtn = $('shopAddToCart');
-    if (addBtn) {
-      addBtn.onclick = () => {
-        const formatLabel = activeProduct.formats[shopFormatIndex] || '';
-        const existing = shopCart.find(item => item.id === activeProduct.id && item.format === formatLabel);
-        if (existing) {
-          existing.qty += 1;
-        } else {
-          shopCart.push({
-            id: activeProduct.id,
-            name: activeProduct.name,
-            format: formatLabel,
-            price: unitPrice,
-            qty: 1
-          });
-        }
-        toast('Adicionado ao saco.');
-        renderShopPanel();
-      };
-    }
-
-    $('panelContent').querySelectorAll('[data-shop-remove]').forEach(btn => {
-      btn.onclick = () => {
-        shopCart.splice(Number(btn.dataset.shopRemove), 1);
-        renderShopPanel();
-      };
-    });
-
-    const clearBtn = $('shopClearCart');
-    if (clearBtn) {
-      clearBtn.onclick = () => {
-        shopCart = [];
-        renderShopPanel();
-      };
-    }
-  }
-
+function renderShopPanel() {
+  $('panelContent').innerHTML = `
+    <div style="
+      min-height: 65vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    ">
+      <h2 style="
+        font-size: 28px;
+        font-weight: 400;
+        letter-spacing: 2px;
+        color: var(--text);
+      ">
+        Brevemente
+      </h2>
+    </div>
+  `;
+}
 
 function renderMapsPanel() {
   const content = $('panelContent');
