@@ -415,6 +415,13 @@ async function checkDuplicatePhoto(blob) {
       const style = document.createElement('style');
       style.id = 'retalhos-move-style';
       style.textContent = `
+  .stats-circle-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    margin-bottom: 14px !important;
+  }
+
         #moveModal {
           position: fixed;
           inset: 0;
@@ -1151,15 +1158,37 @@ async function checkDuplicatePhoto(blob) {
 
   async function reverseGeocode(position) {
     const fallbackCountry = isPortugalPosition(position) ? 'Portugal' : '';
+    let name = 'Localização atual';
+    let country = fallbackCountry;
+    let placeId = null;
+
     try {
       const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=14&lat='+position.lat+'&lon='+position.lng+'&accept-language=pt-PT';
       const response=await fetch(url);
-      if(!response.ok) throw new Error('reverse geocode');
-      const data=await response.json(),a=data.address||{};
-      const name=a.village||a.town||a.city||a.hamlet||a.suburb||a.neighbourhood||a.municipality||data.name||'Localização atual';
-      const country=cleanCountryName(a.country||'')||fallbackCountry;
-      return {name,country,placeId:data.osm_id?String(data.osm_type||'place')+'-'+data.osm_id:null};
-    } catch(error) { return {name:'Localização atual',country:fallbackCountry,placeId:null}; }
+      if(response.ok) {
+        const data=await response.json(),a=data.address||{};
+        name=a.village||a.town||a.city||a.hamlet||a.suburb||a.neighbourhood||a.municipality||data.name||name;
+        country=cleanCountryName(a.country||'')||fallbackCountry;
+        placeId=data.osm_id?String(data.osm_type||'place')+'-'+data.osm_id:null;
+      }
+    } catch(error) {}
+
+    if(!country) {
+      try {
+        const photonUrl='https://photon.komoot.io/reverse?lang=pt&lat='+encodeURIComponent(position.lat)+'&lon='+encodeURIComponent(position.lng);
+        const pResp=await fetch(photonUrl);
+        if(pResp.ok) {
+          const pData=await pResp.json();
+          const props=pData.features?.[0]?.properties||{};
+          if(name==='Localização atual') {
+            name=props.name||props.locality||props.city||props.county||name;
+          }
+          country=cleanCountryName(props.country||'')||fallbackCountry;
+        }
+      } catch(error) {}
+    }
+
+    return {name,country,placeId};
   }
 // =====================================
 // CÂMARA CONTÍNUA RETALHOS
@@ -1662,11 +1691,35 @@ window.addEventListener('pagehide',stopContinuousCamera);
   function memoryMunicipality(memory){return memory.municipalityName||memory.concelhoName||''}
   function unitForMemory(memory){return memoryDistrict(memory)}
 
+  const PLACE_COUNTRY_HINTS = [
+    { terms: ['nantes', 'clisson', 'saint-nazaire', 'saint nazaire', 'paris', 'franca', 'france'], country: 'França' },
+    { terms: ['merida', 'mérida', 'caceres', 'cáceres', 'salamanca', 'madrid', 'sevilha', 'sevilla', 'barcelona', 'espanha', 'spain'], country: 'Espanha' },
+    { terms: ['marrocos', 'morocco', 'marraquexe', 'marrakech', 'casablanca', 'rabat', 'fez', 'tanger', 'tânger'], country: 'Marrocos' },
+    { terms: ['praga', 'prague', 'chequia', 'czechia', 'republica checa', 'república checa'], country: 'Chéquia' },
+    { terms: ['portugal', 'lisboa', 'porto', 'coimbra', 'faro', 'braga', 'aveiro', 'leiria', 'viseu', 'evora', 'évora', 'setubal', 'setúbal', 'santarem', 'santarém', 'funchal', 'ponta delgada', 'angra do heroismo', 'sintra', 'cascais', 'almeida', 'penacova', 'caldas da rainha', 'sao martinho do porto', 'são martinho do porto'], country: 'Portugal' }
+  ];
+
+  function inferCountryFromPlace(placeText){
+    const norm = normalizePlace(placeText || '');
+    if(!norm) return '';
+    for(const entry of PLACE_COUNTRY_HINTS){
+      if(entry.terms.some(term => {
+        const cleanTerm = normalizePlace(term);
+        return norm === cleanTerm || norm.includes(cleanTerm);
+      })){
+        return entry.country;
+      }
+    }
+    return '';
+  }
+
   function memoryCountry(memory){
     const explicit=cleanCountryName(memory.countryName||memory.country||'');
     if(explicit) return explicit;
     const p=memoryPosition(memory);
     if(p&&isPortugalPosition(p)) return 'Portugal';
+    const byPlace=inferCountryFromPlace(memory.place||'');
+    if(byPlace) return byPlace;
     return '';
   }
 
@@ -1699,11 +1752,13 @@ window.addEventListener('pagehide',stopContinuousCamera);
     if(geoEnrichmentPromise) return geoEnrichmentPromise;
     geoEnrichmentPromise=(async()=>{
       const candidates=memories.filter(memory=>{
+        const missingCountry=!cleanCountryName(memory.countryName||memory.country||'') && Boolean(memoryCountry(memory));
+        if(missingCountry) return true;
         const p=memoryPosition(memory);
         if(!p) return false;
         const missingPt=isPortugalPosition(p)&&!memory.municipalityName&&!memory.concelhoName;
-        const missingCountry=!cleanCountryName(memory.countryName||memory.country||'');
-        return missingPt||missingCountry;
+        const missingGeoCountry=!cleanCountryName(memory.countryName||memory.country||'');
+        return missingPt||missingGeoCountry;
       });
       const coordinateGroups=new Map();
       candidates.forEach(memory=>{
@@ -1711,6 +1766,14 @@ window.addEventListener('pagehide',stopContinuousCamera);
         if(!coordinateGroups.has(key)) coordinateGroups.set(key,{position:p,items:[]});
         coordinateGroups.get(key).items.push(memory);
       });
+      for(const memory of candidates){
+        if(!memoryPosition(memory) && !cleanCountryName(memory.countryName||memory.country||'')){
+          const inferred = inferCountryFromPlace(memory.place||'');
+          if(inferred){
+            await updateMemory({...memory, countryName: inferred, geoCheckedAt: Date.now()});
+          }
+        }
+      }
       const groups=[...coordinateGroups.values()];let completed=0,failed=0;
       for(const group of groups){
         const hasPt=isPortugalPosition(group.position);
@@ -1777,7 +1840,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
     const visitedUnits=new Set(scoped.map(unitForMemory).filter(Boolean).map(territoryName));
     const visitedMunicipalities=new Set(scoped.map(memoryMunicipality).filter(Boolean).map(territoryName));
     const countryBuckets=new Map();
-    located.forEach(memory=>{
+    scoped.forEach(memory=>{
       const country=memoryCountry(memory);
       if(!country) return;
       const key=normalizeCountryKey(country);
@@ -1802,9 +1865,15 @@ window.addEventListener('pagehide',stopContinuousCamera);
     const periodOptions='<option value="all"'+(period==='all'?' selected':'')+'>Desde sempre</option>'+allYears.map(year=>'<option value="'+year+'"'+(period===year?' selected':'')+'>'+year+'</option>').join('');
     const municipalityMissing=municipalityCatalog.length?'<details><summary>Ver os '+missingMunicipalities.length+' concelhos ainda por visitar</summary><div class="municipality-list">'+(missingMunicipalities.length?missingMunicipalities.map(name=>'<span>'+escapeHtml(name)+'</span>').join(''):'<span>Já visitaste todos os concelhos.</span>')+'</div></details>':'<p>Não foi possível carregar a lista completa dos concelhos. As regiões e unidades territoriais continuam disponíveis.</p>';
     const progressStatus=geoProgress||(located.length?'A identificar os países, concelhos e distritos das fotografias com GPS.':'As fotografias com localização serão analisadas quando existirem.');
+    if (!$('retalhos-explore-grid-style')) {
+      const s = document.createElement('style');
+      s.id = 'retalhos-explore-grid-style';
+      s.textContent = `.stats-circle-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; margin-bottom: 14px !important; }`;
+      document.head.appendChild(s);
+    }
     $('panelContent').innerHTML='<p class="stats-intro">Cada fotografia é uma pequena parte do teu mundo. Descobre quanto território já faz parte da tua história.</p>'+
       '<div class="stats-period"><label for="statsPeriod">Período das visitas</label><select id="statsPeriod">'+periodOptions+'</select></div>'+
-      '<div class="stats-circle-grid">'+circleMarkup('Regiões NUTS II',visitedRegions.size,9,'Portugal · 9 regiões')+circleMarkup('Distritos e Regiões Autónomas',visitedUnits.size,20,'18 distritos + 2 regiões autónomas')+circleMarkup('Concelhos',visitedMunicipalities.size,308,'Cada concelho conta uma vez')+'</div>'+
+      '<div class="stats-circle-grid">'+circleMarkup('Países',countries.length,195,'Países visitados')+circleMarkup('Regiões NUTS II',visitedRegions.size,9,'Portugal · 9 regiões')+circleMarkup('Distritos e Regiões Autónomas',visitedUnits.size,20,'18 distritos + 2 regiões autónomas')+circleMarkup('Concelhos',visitedMunicipalities.size,308,'Cada concelho conta uma vez')+'</div>'+
       '<div class="stats-grid"><article class="stat-card"><div class="stat-icon">◐</div><strong>'+countries.length+'</strong><span>'+(countries.length===1?'País no período':'Países no período')+'</span></article>'+
       '<article class="stat-card"><div class="stat-icon">⌖</div><strong>'+places.length+'</strong><span>'+(places.length===1?'Lugar com memórias':'Lugares com memórias')+'</span></article>'+
       '<article class="stat-card"><div class="stat-icon">◎</div><strong>'+located.length+'</strong><span>'+(located.length===1?'Fotografia com GPS':'Fotografias com GPS')+'</span></article>'+
@@ -1816,9 +1885,17 @@ window.addEventListener('pagehide',stopContinuousCamera);
       '<section class="stats-missing"><h4>Concelhos</h4>'+municipalityMissing+'</section>'+
       '<h3 class="stats-section-title">Os teus lugares mais fotografados</h3>'+placeRows+
       '<h3 class="stats-section-title">A tua história ao longo dos anos</h3>'+yearRows+
-      '<div class="stats-status" id="geoStatus">'+escapeHtml(progressStatus)+'</div>'+
+      '<div class="stats-status" id="geoStatus">'+escapeHtml(progressStatus)+' <button type="button" class="secondary" id="retryGeoBtn" style="margin-left:8px;padding:4px 10px;font-size:11px;">Atualizar países e territórios</button></div>'+
       '<p class="stats-footnote">Uma visita conta quando existe pelo menos uma fotografia com localização nesse território. Fotografias repetidas no mesmo concelho não aumentam o progresso. A divisão regional segue a NUTS 2024. A identificação de concelhos em Portugal usa coordenadas GPS e a GEO API PT; os países usam coordenadas GPS/geocodificação e os dados geográficos ficam guardados neste dispositivo.</p>';
     $('statsPeriod').onchange=event=>{explorePeriod=event.target.value;renderExplorePanel()};
+    if($('retryGeoBtn')) {
+      $('retryGeoBtn').onclick=async()=>{
+        geoEnrichmentPromise=null;
+        geoProgress='A atualizar países e territórios…';
+        renderExplorePanel();
+        await enrichTerritories();
+      };
+    }
     if(!loadMunicipalityCatalog.loaded) loadMunicipalityCatalog().then(()=>{
       loadMunicipalityCatalog.loaded=true;
       if($('panel').classList.contains('open')&&$('panelTitle').textContent==='Explorar') renderExplorePanel();
