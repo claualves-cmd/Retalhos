@@ -1763,6 +1763,179 @@ window.addEventListener('pagehide',stopContinuousCamera);
     }
   }
 
+function renderMapsPanel() {
+  const content = $('panelContent');
+
+  if (renderMapsPanel.map) {
+    renderMapsPanel.map.remove();
+    renderMapsPanel.map = null;
+  }
+
+  (renderMapsPanel.urls || []).forEach(url => URL.revokeObjectURL(url));
+  renderMapsPanel.urls = [];
+
+  content.innerHTML = `
+    <div class="maps-intro">
+      <p>O teu mundo, feito de fotografias e memórias.</p>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
+        <label>
+          <small>Estilo visual</small><br>
+          <select id="mapsTheme">
+            <option value="antigo">Antigo / Pergaminho</option>
+            <option value="desenho">Desenho</option>
+            <option value="pintura">Pintura</option>
+            <option value="anos60">Anos 60</option>
+          </select>
+        </label>
+
+        <label>
+          <small>Área geográfica</small><br>
+          <select id="mapsScope">
+            <option value="world">Mundo</option>
+            <option value="europe">Europa</option>
+            <option value="portugal">Portugal</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="mapsPhotoMap"
+        style="height:480px;width:100%;border-radius:16px;overflow:hidden">
+      </div>
+
+      <p id="mapsCount" style="font-size:13px;margin-top:12px"></p>
+    </div>
+  `;
+
+  const mapElement = $('mapsPhotoMap');
+
+  const photoMemories = memories.filter(memory => {
+    const position = memoryPosition(memory);
+    return position && photoBlobOf(memory) instanceof Blob;
+  });
+
+  const themes = {
+    antigo: 'sepia(0.85) contrast(0.95)',
+    desenho: 'grayscale(0.35) contrast(1.3) saturate(0.7)',
+    pintura: 'saturate(1.5) contrast(0.95)',
+    anos60: 'sepia(0.25) saturate(1.6) contrast(1.1)'
+  };
+
+  function inScope(memory, scope) {
+    const p = memoryPosition(memory);
+
+    if (scope === 'portugal') {
+      return isPortugalPosition(p);
+    }
+
+    if (scope === 'europe') {
+      return p.lat >= 34 && p.lat <= 72 &&
+             p.lng >= -25 && p.lng <= 45;
+    }
+
+    return true;
+  }
+
+  function drawPhotoMap() {
+    if (renderMapsPanel.map) {
+      renderMapsPanel.map.remove();
+      renderMapsPanel.map = null;
+    }
+
+    renderMapsPanel.urls.forEach(url => URL.revokeObjectURL(url));
+    renderMapsPanel.urls = [];
+
+    const theme = $('mapsTheme').value;
+    const scope = $('mapsScope').value;
+
+    const selected = photoMemories.filter(memory =>
+      inScope(memory, scope)
+    );
+
+    const photoMap = L.map('mapsPhotoMap', {
+      zoomControl: true
+    });
+
+    renderMapsPanel.map = photoMap;
+
+    L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 19,
+        attribution: 'Tiles © Esri'
+      }
+    ).addTo(photoMap);
+
+    const bounds = [];
+
+    selected.forEach(memory => {
+      const position = memoryPosition(memory);
+      const blob = photoBlobOf(memory);
+
+      if (!position || !blob) return;
+
+      const url = URL.createObjectURL(blob);
+      renderMapsPanel.urls.push(url);
+
+      const icon = L.divIcon({
+        className: 'maps-photo-marker',
+        html: `
+          <div style="
+            width:58px;
+            height:58px;
+            border:3px solid white;
+            border-radius:9px;
+            overflow:hidden;
+            box-shadow:0 2px 9px #0008;
+            background:#eee">
+            <img src="${url}"
+              style="
+                width:100%;
+                height:100%;
+                object-fit:cover;
+                filter:${themes[theme]}">
+          </div>
+        `,
+        iconSize: [58, 58],
+        iconAnchor: [29, 29]
+      });
+
+      L.marker([position.lat, position.lng], {
+        icon,
+        title: memory.place || 'Memória'
+      }).addTo(photoMap);
+
+      bounds.push([position.lat, position.lng]);
+    });
+
+    if (bounds.length) {
+      if (scope === 'world' && bounds.length === 1) {
+        photoMap.setView(bounds[0], 7);
+      } else {
+        photoMap.fitBounds(bounds, { padding: [35, 35], maxZoom: 12 });
+      }
+    } else {
+      photoMap.setView(
+        scope === 'portugal' ? [39.55, -8] :
+        scope === 'europe' ? [50, 10] : [20, 0],
+        scope === 'world' ? 2 : 5
+      );
+    }
+
+    $('mapsCount').textContent =
+      selected.length
+        ? selected.length + (selected.length === 1
+          ? ' fotografia com localização'
+          : ' fotografias com localização')
+        : 'Ainda não existem fotografias com GPS nesta área.';
+  }
+
+  $('mapsTheme').onchange = drawPhotoMap;
+  $('mapsScope').onchange = drawPhotoMap;
+
+  drawPhotoMap();
+}
+
   function showPanel(tab) {
     $('map-wrap').style.display='none';
     $('panel').classList.add('open');
