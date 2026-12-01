@@ -55,23 +55,39 @@ header {
   z-index: 500;
 }
 
-.brand {
-  font-family: Georgia, serif;
-  font-size: 32px;
-  letter-spacing: -1.4px;
-  font-weight: normal;
-  line-height: 1;
-  color: #FFFFFF;
-  text-shadow: 0 2px 10px rgba(35, 66, 51, 0.35);
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100% - 54px);
+  min-width: 0;
+  color: #FFFDF9;
+  filter: drop-shadow(0 2px 8px rgba(35, 66, 51, 0.32));
 }
 
-.subtitle {
-  font-family: Georgia, serif;
-  font-size: 11px;
-  letter-spacing: .5px;
+.brand-patch {
+  flex: 0 0 auto;
   color: #FFFDF9;
-  margin-top: 4px;
-  text-shadow: 0 1px 8px rgba(35, 66, 51, 0.35);
+}
+
+.brand-patch-accent {
+  stroke: var(--terra);
+}
+
+.brand-wordmark {
+  display: block;
+  height: 46px;
+  width: auto;
+  max-width: min(235px, 58vw);
+  flex: 0 1 auto;
+}
+
+.brand-ink {
+  stroke: #FFFDF9;
+}
+
+.brand-flourish {
+  stroke: var(--terra);
 }
 
 .profile-button {
@@ -955,385 +971,4 @@ input[type=text], input[type=date] {
 }
 
 .stats-status {
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: #edf3eb;
-  border: 1px solid #d5e2d2;
-  color: #48614e;
-  font-size: 11px;
-  line-height: 1.5;
-  margin: 16px 0 12px;
-}
-
-.stats-footnote {
-  font-size: 10px;
-  color: var(--muted);
-  line-height: 1.6;
-  margin: 14px 2px 8px;
-}
-
-@media (max-width: 370px) {
-  .stats-circle-grid { gap: 5px; }
-  .stats-circle-card { padding: 10px 3px; }
-  .stats-circle { width: 72px; height: 72px; }
-  .stats-circle-title { font-size: 11px; }
-  .stats-circle-sub { font-size: 8px; }
-}
-
-@media (min-width: 700px) {
-  body { background-color: var(--sage); }
-  #app { box-shadow: 0 0 45px #294a3920; }
-}
-
-/* =================================
-   PERFIL RETALHOS — DESIGN
-================================= */
-.profile-page { max-width: 680px; margin: 0 auto; padding-bottom: 35px; color: var(--green); }
-
-.profile-cover {
-  position: relative;
-  overflow: hidden;
-  min-height: 225px;
-  padding: 32px 25px;
-  border-radius: 22px;
-  background-color: #284A39;
-  background-image: linear-gradient(140deg, rgba(40, 74, 57, 0.92), rgba(73, 107, 83, 0.88)), var(--floral-bg);
-  background-size: auto, 180px 180px;
-  color: #F5F7EF;
-  margin-bottom: 0;
-}
-
-.profile-cover-decoration {
-  position: absolute;
-  right: 12px;
-  bottom: -65px;
-  font-family: Georgia, serif;
-  font-size: 245px;
-  line-height: 1;
-  color: #ffffff;
-  opacity: .07;
-  pointer-events: none;
-}
-
-.profile-kicker, .profile-manifesto-label {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 2px;
-  font-weight: 600;
-  opacity: .8;
-}
-
-.profile-cover h2 {
-  position: relative;
-  font-family: Georgia, serif;
-  font-size: 31px;
-  font-weight: normal;
-  line-height: 1.18;
-  margin: 23px 0 12px;
-}
-
-.profile-cover p {
-  position: relative;
-  font-size: 12px;
-  line-height: 1.6;
-  opacity: .85;
-  margin: 0;
-}
-
-.profile-main { position: relative; padding: 0 17px; }
-
-.profile-avatar-area {
-  display: flex;
-  justify-content: center;
-  margin-top: -52px;
-  position: relative;
-  z-index: 2;
-}
-
-.profile-avatar {
-  width: 104px;
-  height: 104px;
-  border-radius: 50%;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  background: var(--cream);
-  border: 5px solid var(--cream);
-  box-shadow: 0 4px 18px #203b2825;
-  color: var(--green);
-  font-family: Georgia, serif;
-  font-size: 38px;
-}
-
-.profile-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
-.profile-identity { text-align: center; padding: 13px 5px 24px; }
-.profile-identity h2 { font-family: Georgia, serif; font-size: 25px; font-weight: normal; margin: 5px 0 8px; }
-.profile-identity p { max-width: 390px; margin: 0 auto 15px; color: var(--muted); font-size: 12px; line-height: 1.6; }
-
-.profile-edit-button {
-  border: 1px solid #b8c9b8;
-  border-radius: 30px;
-  padding: 10px 22px;
-  background: var(--paper);
-  color: var(--green);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.profile-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 5px 0 25px; }
-
-.profile-stat {
-  min-width: 0;
-  text-align: center;
-  padding: 17px 5px;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: #fffefa;
-}
-
-.profile-stat strong { display: block; font-family: Georgia, serif; font-size: 25px; font-weight: normal; color: var(--green); }
-.profile-stat span { display: block; font-size: 10px; color: var(--muted); margin-top: 5px; }
-
-.profile-manifesto {
-  padding: 25px 21px;
-  border-radius: 19px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  margin-top: 15px;
-}
-
-.profile-manifesto-label { color: var(--terra); opacity: 1; }
-.profile-manifesto h3 { font-family: Georgia, serif; font-weight: normal; font-size: 21px; line-height: 1.35; margin: 17px 0 12px; }
-.profile-manifesto p { font-size: 12px; line-height: 1.75; color: #647568; margin: 0; }
-.profile-footer { text-align: center; font-size: 9px; letter-spacing: 1.5px; color: var(--muted); margin: 25px 0 5px; }
-
-.profile-editor {
-  max-width: 500px;
-  margin: 15px auto;
-  padding: 22px;
-  background: #fffefa;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-}
-
-.profile-editor-intro { font-family: Georgia, serif; font-size: 17px; line-height: 1.5; margin: 0 0 22px; color: var(--green); }
-
-.profile-photo-picker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 65px;
-  border: 1px dashed #aebfae;
-  border-radius: 14px;
-  background: #edf2e9;
-  color: var(--green);
-  font-size: 12px;
-  cursor: pointer;
-  margin-bottom: 22px;
-}
-
-.profile-photo-picker span { font-size: 24px; color: var(--terra); }
-.profile-editor .field { display: block; font-size: 11px; font-weight: 600; color: var(--green); margin: 16px 0 7px; }
-
-.profile-editor input[type="text"], .profile-editor textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 13px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: #fff;
-  color: var(--green);
-  font: inherit;
-  font-size: 13px;
-  outline: none;
-}
-
-.profile-editor textarea { resize: vertical; }
-.profile-editor-actions { display: flex; gap: 10px; margin-top: 23px; }
-.profile-editor-actions button { flex: 1; padding: 13px 10px; border-radius: 25px; font-size: 12px; font-weight: 600; }
-.profile-editor-actions .primary { background: var(--green); color: white; border: 1px solid var(--green); }
-.profile-editor-actions .secondary { background: transparent; color: var(--green); border: 1px solid var(--line); }
-
-@media (max-width: 390px) {
-  .profile-stats { gap: 5px; }
-  .profile-stat { padding: 14px 2px; }
-  .profile-stat strong { font-size: 21px; }
-  .profile-stat span { font-size: 9px; }
-  .profile-cover h2 { font-size: 27px; }
-}
-
-/* === ESTÚDIO DE PÓSTERES — SECÇÃO MAPAS (V1) === */
-.retalhos-poster-studio {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 6px 2px 18px;
-}
-
-.retalhos-poster-picker {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.retalhos-poster-chip {
-  border: 1px solid #c9b696;
-  background: #f6efe2;
-  color: #3d2c1e;
-  padding: 7px 12px;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.retalhos-poster-chip.is-active {
-  background: #7c4a2d;
-  color: #fdf8ef;
-  border-color: #7c4a2d;
-}
-
-.retalhos-poster-sheet {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 3px solid #5c3c24;
-  box-shadow: 0 10px 26px rgba(38, 24, 12, 0.28);
-  background-color: #d9be90;
-  background-size: cover;
-  background-position: center;
-}
-
-.retalhos-poster-sheet::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  box-shadow: inset 0 0 48px rgba(45, 25, 10, 0.42);
-}
-
-.retalhos-poster-title-bar {
-  position: relative;
-  z-index: 2;
-  margin: 12px auto 6px;
-  padding: 4px 18px;
-  width: fit-content;
-  max-width: 88%;
-  background: rgba(244, 227, 193, 0.9);
-  border: 1.5px solid #6b4423;
-  border-radius: 6px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.15rem, 4vw, 1.75rem);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #2f1d10;
-  text-align: center;
-}
-
-.retalhos-poster-body {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 40% 60%;
-  height: calc(100% - 62px);
-  padding: 6px 10px 12px;
-}
-
-.retalhos-poster-left-slots {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  z-index: 3;
-}
-
-.retalhos-poster-slot {
-  position: relative;
-  flex: 1;
-  background: #e3cfa8;
-  border: 2px solid #6b4728;
-  border-radius: 4px;
-  padding: 5px 5px 14px;
-  box-shadow:
-    inset 0 0 18px rgba(74, 44, 18, 0.35),
-    0 3px 8px rgba(0, 0, 0, 0.22);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.retalhos-poster-slot-placeholder {
-  font-size: 0.72rem;
-  line-height: 1.25;
-  color: #4d331d;
-  text-align: center;
-  padding: 4px;
-  font-weight: 600;
-}
-
-.retalhos-poster-slot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border: 1px solid rgba(59, 36, 16, 0.35);
-  filter: sepia(0.88) contrast(1.06) brightness(0.88) saturate(0.75);
-}
-
-.retalhos-poster-slot-label {
-  position: absolute;
-  bottom: 2px;
-  left: 5px;
-  right: 5px;
-  font-family: Georgia, serif;
-  font-size: 0.65rem;
-  color: #3a2412;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.retalhos-poster-pointers {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.retalhos-poster-map-zone {
-  position: relative;
-  height: 100%;
-}
-
-.retalhos-poster-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.retalhos-poster-btn {
-  flex: 1;
-  min-width: 140px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid #6b4423;
-  background: #7c4a2d;
-  color: #fdf8ef;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.retalhos-poster-btn.is-secondary {
-  background: #f5ede0;
-  color: #3d2c1e;
-}
+  padding
