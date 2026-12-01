@@ -290,6 +290,21 @@ async function checkDuplicatePhoto(blob) {
     ).addTo(map);
 
     map.on('click', event => {
+      if (movingOnMap) {
+        moveSelectedLatLng = event.latlng;
+        moveSelectedPlaceId = null;
+        movingOnMap = false;
+        ensureMoveInterface();
+        if (!$('movePlaceInput').value.trim()) {
+          $('movePlaceInput').value = 'Local escolhido no mapa';
+        }
+        $('moveLocationNote').textContent = 'Novo local escolhido no mapa (' +
+          event.latlng.lat.toFixed(4) + ', ' + event.latlng.lng.toFixed(4) + '). Podes ajustar o nome e guardar.';
+        $('moveModal').classList.add('open');
+        toast('Local escolhido no mapa.');
+        return;
+      }
+
       if (assigningOnMap) {
         selectedLatLng = event.latlng;
         selectedPlaceId = null;
@@ -371,10 +386,315 @@ async function checkDuplicatePhoto(blob) {
     renderPlaceGallery(key);
   }
 
+
+  // =====================================
+  // MOVER / REATRIBUIR MEMÓRIAS DE LOCAL
+  // =====================================
+  let movingMemories = [];
+  let moveSelectedLatLng = null;
+  let moveSelectedPlaceId = null;
+  let movingOnMap = false;
+  let placeSelectionMode = false;
+  let moveSearchTimer = null;
+  let moveSearchController = null;
+
+  function ensureMoveInterface() {
+    if ($('moveModal')) return;
+
+    if (!$('retalhos-move-style')) {
+      const style = document.createElement('style');
+      style.id = 'retalhos-move-style';
+      style.textContent = `
+        #moveModal {
+          position: fixed;
+          inset: 0;
+          z-index: 1300;
+          background: rgba(16, 28, 22, 0.52);
+          backdrop-filter: blur(4px);
+          display: none;
+          align-items: flex-end;
+          justify-content: center;
+        }
+        #moveModal.open {
+          display: flex;
+        }
+        .move-sheet {
+          width: 100%;
+          max-width: 600px;
+          background: var(--cream, #F7F5EE);
+          color: var(--green, #234233);
+          border-radius: 26px 26px 0 0;
+          padding: 24px 20px max(26px, env(safe-area-inset-bottom));
+          max-height: 88dvh;
+          overflow-y: auto;
+          box-shadow: 0 -10px 35px rgba(16, 28, 22, 0.22);
+        }
+        .move-sheet h2 {
+          font-family: Georgia, serif;
+          font-size: 23px;
+          font-weight: normal;
+          margin: 0 0 6px;
+        }
+        .move-card-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 9px;
+        }
+        .move-button {
+          border: 1px solid var(--line, #CBD8C9);
+          border-radius: 9px;
+          background: var(--sage-light, #DCE8D9);
+          color: var(--green, #234233);
+          padding: 7px 9px;
+          font-size: 11px;
+          font-weight: bold;
+        }
+        .move-card-actions .delete-button {
+          margin-top: 0;
+        }
+        .place-batch-bar {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          align-items: center;
+          padding: 11px 12px;
+          margin-bottom: 14px;
+          background: var(--paper, #FFFDF9);
+          border: 1px solid var(--line, #CBD8C9);
+          border-radius: 15px;
+        }
+        .place-batch-bar .secondary,
+        .place-batch-bar .primary {
+          padding: 9px 12px;
+          font-size: 12px;
+        }
+        .place-batch-count {
+          width: 100%;
+          font-size: 11px;
+          color: var(--muted, #6C7D6F);
+        }
+        .memory-card.is-selectable {
+          outline: 2px solid transparent;
+        }
+        .memory-card.is-checked {
+          outline: 2px solid var(--terra, #C96D54);
+        }
+        .move-check {
+          position: absolute;
+          right: 8px;
+          top: 8px;
+          z-index: 3;
+          width: 22px;
+          height: 22px;
+          accent-color: var(--terra, #C96D54);
+          cursor: pointer;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    const modal = document.createElement('div');
+    modal.id = 'moveModal';
+    modal.innerHTML = `
+      <div class="move-sheet" role="dialog" aria-modal="true" aria-labelledby="moveModalTitle">
+        <h2 id="moveModalTitle">Mover fotografia</h2>
+        <p class="sheet-description" id="moveModalDesc">
+          Escolhe o novo local nas sugestões ou toca no mapa para o definir.
+        </p>
+        <label class="field" for="movePlaceInput">Novo local</label>
+        <input id="movePlaceInput" type="text" placeholder="Ex.: Praia das Rocas, Figueiró dos Vinhos…">
+        <div id="movePlaceSuggestions" class="suggestions"></div>
+        <div class="location-note" id="moveLocationNote">
+          Pesquisa um local ou usa o botão abaixo para escolher diretamente no mapa.
+        </div>
+        <div class="sheet-actions">
+          <button type="button" class="secondary" id="movePickOnMap">Escolher no mapa</button>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" class="secondary" id="moveCancelBtn">Cancelar</button>
+          <button type="button" class="primary" id="moveConfirmBtn">Guardar novo local</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    $('moveCancelBtn').onclick = closeMoveModal;
+
+    $('movePickOnMap').onclick = () => {
+      if (!movingMemories.length) {
+        toast('Nenhuma fotografia selecionada para mover.');
+        return;
+      }
+      $('moveModal').classList.remove('open');
+      $('panel').classList.remove('open');
+      $('map-wrap').style.display = 'block';
+      movingOnMap = true;
+      toast('Toca no mapa no novo local pretendido.');
+    };
+
+    const input = $('movePlaceInput');
+    input.addEventListener('input', () => {
+      moveSelectedLatLng = null;
+      moveSelectedPlaceId = null;
+      clearTimeout(moveSearchTimer);
+
+      if (moveSearchController) {
+        moveSearchController.abort();
+        moveSearchController = null;
+      }
+
+      const query = input.value.trim();
+      const box = $('movePlaceSuggestions');
+      if (query.length < 3) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      moveSearchTimer = setTimeout(async () => {
+        const searchedText = query;
+        const controller = new AbortController();
+        moveSearchController = controller;
+        box.innerHTML = '<button type="button" disabled>A procurar locais…</button>';
+        box.style.display = 'block';
+
+        try {
+          const results = await searchPlaces(searchedText, controller.signal);
+          if ($('movePlaceInput').value.trim() !== searchedText) return;
+          box.innerHTML = '';
+
+          if (!results.length) {
+            box.innerHTML = '<button type="button" disabled>Não encontrámos esse local. Tenta outra pesquisa ou escolhe no mapa.</button>';
+            box.style.display = 'block';
+            return;
+          }
+
+          results.forEach(result => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = result.context ? result.name + ' · ' + result.context : result.name;
+            btn.onclick = () => {
+              $('movePlaceInput').value = result.name;
+              moveSelectedLatLng = { lat: result.lat, lng: result.lng };
+              moveSelectedPlaceId = result.placeId || null;
+              box.style.display = 'none';
+              $('moveLocationNote').textContent = 'Novo local selecionado: ' + btn.textContent;
+              if (map) map.setView([moveSelectedLatLng.lat, moveSelectedLatLng.lng], 14);
+            };
+            box.appendChild(btn);
+          });
+          box.style.display = 'block';
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+          box.innerHTML = '<button type="button" disabled>Pesquisa temporariamente indisponível. Escolhe no mapa.</button>';
+          box.style.display = 'block';
+        }
+      }, 650);
+    });
+
+    $('moveConfirmBtn').onclick = async () => {
+      if (!movingMemories.length) {
+        closeMoveModal();
+        return;
+      }
+      if (!moveSelectedLatLng || !Number.isFinite(Number(moveSelectedLatLng.lat)) || !Number.isFinite(Number(moveSelectedLatLng.lng))) {
+        toast('Escolhe primeiro um local nas sugestões ou no mapa.');
+        return;
+      }
+
+      const typed = $('movePlaceInput').value.trim();
+      const targetPlace = typed || 'Lugar por identificar';
+      const count = movingMemories.length;
+
+      for (const target of movingMemories) {
+        const current = memories.find(m => Number(m.id) === Number(target.id)) || target;
+        const updated = { ...current };
+        updated.place = targetPlace;
+        updated.placeId = moveSelectedPlaceId || null;
+        updated.lat = Number(moveSelectedLatLng.lat);
+        updated.lng = Number(moveSelectedLatLng.lng);
+        delete updated.municipalityName;
+        delete updated.concelhoName;
+        delete updated.districtName;
+        delete updated.distrito;
+        delete updated.regionName;
+        delete updated.countryName;
+        delete updated.geoCheckedAt;
+        await updateMemory(updated);
+      }
+
+      const previousKey = currentPlaceKey;
+      closeMoveModal();
+      placeSelectionMode = false;
+
+      memories = await allMemories();
+      geoEnrichmentPromise = null;
+      geoProgress = '';
+      drawMemories();
+      if (map) map.setView([Number(moveSelectedLatLng.lat), Number(moveSelectedLatLng.lng)], 13);
+
+      toast(count === 1
+        ? 'Fotografia movida para ' + targetPlace + '.'
+        : count + ' fotografias movidas para ' + targetPlace + '.');
+
+      const stillExists = previousKey && groupedPlaces().some(g => g.key === previousKey);
+      if (stillExists) {
+        $('map-wrap').style.display = 'none';
+        $('panel').classList.add('open');
+        const refreshedGroup = groupedPlaces().find(g => g.key === previousKey);
+        $('panelTitle').textContent = refreshedGroup ? refreshedGroup.place : 'Memórias';
+        renderPlaceGallery(previousKey);
+      } else {
+        showPanel('memories');
+      }
+    };
+  }
+
+  function openMoveModal(itemsToMove, suggestedPlace = '') {
+    if (!itemsToMove || !itemsToMove.length) {
+      toast('Seleciona primeiro pelo menos uma fotografia.');
+      return;
+    }
+    ensureMoveInterface();
+    movingMemories = [...itemsToMove];
+    moveSelectedLatLng = null;
+    moveSelectedPlaceId = null;
+    movingOnMap = false;
+
+    $('moveModalTitle').textContent = movingMemories.length === 1
+      ? 'Mover fotografia'
+      : 'Mover ' + movingMemories.length + ' fotografias';
+    $('moveModalDesc').textContent = movingMemories.length === 1
+      ? 'Escolhe o novo local para esta fotografia nas sugestões ou no mapa.'
+      : 'Escolhe o novo local para estas ' + movingMemories.length + ' fotografias nas sugestões ou no mapa.';
+    $('movePlaceInput').value = suggestedPlace;
+    $('movePlaceSuggestions').style.display = 'none';
+    $('movePlaceSuggestions').innerHTML = '';
+    $('moveLocationNote').textContent = 'Pesquisa um local ou toca em “Escolher no mapa”.';
+    $('moveModal').classList.add('open');
+  }
+
+  function closeMoveModal() {
+    movingOnMap = false;
+    movingMemories = [];
+    moveSelectedLatLng = null;
+    moveSelectedPlaceId = null;
+    if (moveSearchController) {
+      moveSearchController.abort();
+      moveSearchController = null;
+    }
+    if ($('moveModal')) {
+      $('moveModal').classList.remove('open');
+    }
+  }
+
   function renderPlaceGallery(key) {
     const group=groupedPlaces().find(item=>item.key===key);
     const items=group?sortedNewest(group.items):[];
     galleryUrls.forEach(url=>URL.revokeObjectURL(url)); galleryUrls=[];
+    if(!items.length) placeSelectionMode=false;
+
     const years=new Map();
     items.forEach(memory=>{
       const year=dateYear(captureTime(memory));
@@ -382,16 +702,37 @@ async function checkDuplicatePhoto(blob) {
       years.get(year).push(memory);
     });
 
+    const batchToolbar = items.length
+      ? '<div class="place-batch-bar">' +
+          '<button type="button" class="secondary" id="togglePlaceSelect">' +
+            (placeSelectionMode ? 'Cancelar seleção' : 'Selecionar várias') +
+          '</button>' +
+          (placeSelectionMode
+            ? '<button type="button" class="secondary" id="selectAllPlacePhotos">Selecionar todas</button>' +
+              '<button type="button" class="primary" id="moveSelectedPlacePhotos">Mover selecionadas</button>' +
+              '<span class="place-batch-count" id="placeSelectedCount">0 selecionadas</span>'
+            : '') +
+        '</div>'
+      : '';
+
     $('panelContent').innerHTML=items.length
       ? '<div class="place-count">'+items.length+(items.length===1?' memória deste local':' memórias deste local')+'</div>'+
+        batchToolbar +
         [...years.entries()].map(([year,yearItems])=>
           '<section><h3 class="year-heading">'+escapeHtml(year)+'</h3><div class="photo-grid">'+
           yearItems.map(memory=>{
             const index=items.findIndex(item=>item.id===memory.id);
-            return '<article class="memory-card memory-photo" data-view-index="'+index+'">'+
+            const checkboxHtml = placeSelectionMode
+              ? '<input class="move-check" type="checkbox" data-place-check value="'+memory.id+'" aria-label="Selecionar fotografia">'
+              : '';
+            return '<article class="memory-card memory-photo'+(placeSelectionMode?' is-selectable':'')+'" data-view-index="'+index+'" data-card-id="'+memory.id+'">'+
+              checkboxHtml +
               '<img data-photo="'+memory.id+'" alt=""><span class="photo-date">'+formatDate(captureTime(memory))+'</span>'+
               '<div class="memory-info"><strong>'+escapeHtml(memory.place||group.place)+'</strong>'+
-              '<button class="delete-button" data-delete="'+memory.id+'">Apagar memória</button></div></article>';
+              '<div class="move-card-actions">'+
+              '<button type="button" class="move-button" data-move="'+memory.id+'">Mover local</button>'+
+              '<button type="button" class="delete-button" data-delete="'+memory.id+'">Apagar memória</button>'+
+              '</div></div></article>';
           }).join('')+'</div></section>'
         ).join('')
       : '<div class="empty-gallery">Ainda não há fotografias neste local.</div>';
@@ -402,12 +743,77 @@ async function checkDuplicatePhoto(blob) {
       if(image&&blob instanceof Blob) {const url=URL.createObjectURL(blob);galleryUrls.push(url);image.src=url}
     });
 
+    const syncSelectionUi = () => {
+      const checks=[...$('panelContent').querySelectorAll('[data-place-check]')];
+      const checkedIds=new Set(checks.filter(c=>c.checked).map(c=>Number(c.value)));
+      $('panelContent').querySelectorAll('[data-card-id]').forEach(card=>{
+        card.classList.toggle('is-checked',checkedIds.has(Number(card.dataset.cardId)));
+      });
+      const countLabel=$('placeSelectedCount');
+      if(countLabel) {
+        countLabel.textContent=checkedIds.size+(checkedIds.size===1?' fotografia selecionada':' fotografias selecionadas');
+      }
+      const allBtn=$('selectAllPlacePhotos');
+      if(allBtn) {
+        const allChecked=checks.length>0&&checks.every(c=>c.checked);
+        allBtn.textContent=allChecked?'Desmarcar todas':'Selecionar todas';
+      }
+    };
+
+    if($('togglePlaceSelect')) {
+      $('togglePlaceSelect').onclick=()=>{
+        placeSelectionMode=!placeSelectionMode;
+        renderPlaceGallery(key);
+      };
+    }
+
+    if($('selectAllPlacePhotos')) {
+      $('selectAllPlacePhotos').onclick=()=>{
+        const checks=[...$('panelContent').querySelectorAll('[data-place-check]')];
+        const allChecked=checks.length>0&&checks.every(c=>c.checked);
+        checks.forEach(c=>{c.checked=!allChecked});
+        syncSelectionUi();
+      };
+    }
+
+    if($('moveSelectedPlacePhotos')) {
+      $('moveSelectedPlacePhotos').onclick=()=>{
+        const ids=[...$('panelContent').querySelectorAll('[data-place-check]:checked')].map(c=>Number(c.value));
+        if(!ids.length) {
+          toast('Seleciona primeiro as fotografias que queres mover.');
+          return;
+        }
+        const selectedItems=items.filter(m=>ids.includes(Number(m.id)));
+        openMoveModal(selectedItems,'');
+      };
+    }
+
+    $('panelContent').querySelectorAll('[data-place-check]').forEach(check=>{
+      check.onclick=e=>e.stopPropagation();
+      check.onchange=syncSelectionUi;
+    });
+
     $('panelContent').querySelectorAll('[data-view-index]').forEach(card=>{
       card.onclick=event=>{
-        if(event.target.closest('[data-delete]')) return;
+        if(event.target.closest('[data-delete],[data-move],input[type="checkbox"]')) return;
+        if(placeSelectionMode) {
+          const cb=card.querySelector('[data-place-check]');
+          if(cb) {cb.checked=!cb.checked;syncSelectionUi();}
+          return;
+        }
         openViewer(items,Number(card.dataset.viewIndex));
       };
     });
+
+    $('panelContent').querySelectorAll('[data-move]').forEach(button=>{
+      button.onclick=event=>{
+        event.stopPropagation();
+        const id=Number(button.dataset.move);
+        const target=items.find(m=>Number(m.id)===id);
+        if(target) openMoveModal([target],'');
+      };
+    });
+
     $('panelContent').querySelectorAll('[data-delete]').forEach(button=>{
       button.onclick=async event=>{
         event.stopPropagation();
@@ -1569,6 +1975,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
   }
 
   function showPanel(tab) {
+    placeSelectionMode=false;
     $('map-wrap').style.display='none';
     $('panel').classList.add('open');
 
@@ -1636,6 +2043,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
   }
 
   function returnToMap() {
+    placeSelectionMode=false;
     $('panel').classList.remove('open');
     $('map-wrap').style.display='block';
     document.querySelectorAll('.nav-item').forEach(button=>button.classList.remove('active'));
