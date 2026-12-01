@@ -1930,12 +1930,17 @@ function renderMapsPanel() {
         : 'Ainda não existem fotografias com GPS nesta área.';
   }
 
-  $('mapsTheme').onchange = drawPhotoMap;
+   $('mapsTheme').onchange = drawPhotoMap;
   $('mapsScope').onchange = drawPhotoMap;
 
   drawPhotoMap();
-}
 
+  setTimeout(() => {
+    if (renderMapsPanel.map) {
+      renderMapsPanel.map.invalidateSize();
+    }
+  }, 300);
+}
   function showPanel(tab) {
     $('map-wrap').style.display='none';
     $('panel').classList.add('open');
