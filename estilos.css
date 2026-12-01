@@ -316,7 +316,6 @@ nav {
 #panel.open {
   display: block;
 }
-}
 
 .panel-head {
   display: flex;
@@ -503,12 +502,42 @@ nav {
   z-index: 2;
 }
 
-#addChoice,
-#addChoice.open,
+#addChoice {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(16, 28, 22, 0.52);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+#addChoice.open {
+  display: flex;
+}
+
 .add-choice-sheet {
-  display: none !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
+  width: 100%;
+  max-width: 600px;
+  background: var(--cream);
+  border-radius: 26px 26px 0 0;
+  padding: 24px 20px max(26px, env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 35px rgba(16, 28, 22, 0.22);
+}
+
+.add-choice-sheet h2 {
+  font-family: Georgia, serif;
+  font-size: 23px;
+  font-weight: normal;
+  margin: 0 0 6px;
+}
+
+.add-choice-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 #modal {
@@ -1134,108 +1163,6 @@ input[type=text], input[type=date] {
   .profile-cover h2 { font-size: 27px; }
 }
 
-/* =================================
-   LOJA RETALHOS
-================================= */
-.shop-hero {
-  background-color: var(--green);
-  background-image: linear-gradient(145deg, rgba(35, 66, 51, 0.92), rgba(63, 99, 76, 0.88)), var(--floral-bg);
-  background-size: auto, 180px 180px;
-  color: var(--cream);
-  border-radius: 20px;
-  padding: 20px 18px;
-  margin-bottom: 16px;
-}
-
-.shop-kicker { display: block; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; opacity: .8; }
-.shop-hero h3 { font-family: Georgia, serif; font-weight: normal; font-size: 22px; line-height: 1.25; margin: 8px 0 6px; }
-.shop-hero p { font-size: 12px; line-height: 1.55; margin: 0; opacity: .9; }
-.shop-filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; }
-
-.shop-filter {
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--green);
-  border-radius: 999px;
-  padding: 8px 13px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.shop-filter.active { background: var(--green); color: var(--cream); border-color: var(--green); }
-.shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-
-.shop-card {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 17px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.shop-tag { font-size: 10px; color: var(--terra); font-weight: bold; letter-spacing: .4px; }
-.shop-card h4 { font-family: Georgia, serif; font-weight: normal; font-size: 16px; margin: 4px 0 5px; color: var(--green); }
-.shop-card p { font-size: 11px; line-height: 1.45; color: var(--muted); margin: 0; }
-.shop-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
-.shop-price { font-family: Georgia, serif; font-size: 15px; color: var(--green); }
-
-.shop-add-btn {
-  border: 0;
-  border-radius: 11px;
-  background: var(--terra);
-  color: #fff;
-  padding: 8px 11px;
-  font-size: 11px;
-  font-weight: bold;
-}
-
-.shop-customizer, .shop-cart {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 17px;
-  padding: 15px;
-  margin-top: 16px;
-}
-
-.shop-customizer h4, .shop-cart h4 { font-family: Georgia, serif; font-weight: normal; font-size: 18px; margin: 0 0 10px; }
-
-.shop-format-select {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-  background: var(--cream);
-  color: var(--green);
-  margin-bottom: 12px;
-}
-
-.shop-cart-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 12px;
-}
-
-.shop-cart-row:last-of-type { border-bottom: 0; }
-
-.shop-remove-btn {
-  border: 0;
-  background: #f7e9e3;
-  color: #994b38;
-  border-radius: 8px;
-  padding: 5px 8px;
-  font-size: 11px;
-}
-
-@media (max-width: 390px) {
-  .shop-grid { grid-template-columns: 1fr; }
-}
 /* === ESTÚDIO DE PÓSTERES — SECÇÃO MAPAS (V1) === */
 .retalhos-poster-studio {
   display: flex;
