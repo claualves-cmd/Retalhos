@@ -1941,6 +1941,7 @@ function renderMapsPanel() {
     $('panel').classList.add('open');
 
     const titles={
+      maps: 'Os teus mapas',
       memories:'As minhas memórias',
       explore:'Explorar',
       profile:'O meu perfil',
@@ -1981,7 +1982,9 @@ function renderMapsPanel() {
 
       $('panelContent').querySelectorAll('[data-place-key]')
         .forEach(card=>card.onclick=()=>showPlaceGallery(card.dataset.placeKey));
+    } else if(tab==='maps') {
 
+     renderMapsPanel();
     } else if(tab==='explore') {
 
       renderExplorePanel();
@@ -2004,6 +2007,13 @@ function renderMapsPanel() {
   }
 
   function returnToMap() {
+   if (renderMapsPanel.map) {
+  renderMapsPanel.map.remove();
+  renderMapsPanel.map = null;
+}
+
+(renderMapsPanel.urls || []).forEach(url => URL.revokeObjectURL(url));
+renderMapsPanel.urls = [];
     $('panel').classList.remove('open');
     $('map-wrap').style.display='block';
     document.querySelectorAll('.nav-item').forEach(button=>button.classList.remove('active'));
