@@ -2135,6 +2135,119 @@ window.addEventListener('pagehide',stopContinuousCamera);
     $('cancelProfile').onclick = renderProfilePanel;
   }
 
+  function renderPostersPanel() {
+    const places = groupedPlaces().sort((a,b) => b.items.length - a.items.length);
+    const totalMemories = memories.length;
+    const totalPlaces = places.length;
+
+    $('panelContent').innerHTML = `
+      <section class="posters-page">
+        <p class="stats-intro">
+          Transforma as tuas viagens e lugares em posters de memória com estética vintage e editorial.
+        </p>
+        <div class="posters-highlight">
+          <div>
+            <strong>${totalPlaces}</strong>
+            <span>${totalPlaces === 1 ? 'Local disponível' : 'Locais disponíveis'}</span>
+          </div>
+          <div>
+            <strong>${totalMemories}</strong>
+            <span>${totalMemories === 1 ? 'Memória no arquivo' : 'Memórias no arquivo'}</span>
+          </div>
+        </div>
+        ${
+          places.length
+            ? `<div class="posters-grid">
+                ${places.slice(0, 12).map(group => `
+                  <article class="poster-card" data-poster-key="${escapeHtml(group.key)}">
+                    <div class="poster-frame">
+                      <span class="poster-tag">RETALHOS · POSTER</span>
+                      <h4>${escapeHtml(group.place)}</h4>
+                      <small>${group.items.length} ${group.items.length === 1 ? 'fotografia' : 'fotografias'}</small>
+                    </div>
+                  </article>
+                `).join('')}
+              </div>`
+            : `<div class="empty-gallery">Ainda não há locais com fotografias para gerar posters.</div>`
+        }
+      </section>
+    `;
+
+    if (!$('retalhos-posters-style')) {
+      const s = document.createElement('style');
+      s.id = 'retalhos-posters-style';
+      s.textContent = `
+        .posters-highlight {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+          margin: 12px 0 16px;
+        }
+        .posters-highlight > div {
+          background: var(--paper, #FFFDF9);
+          border: 1px solid var(--line, #CBD8C9);
+          border-radius: 14px;
+          padding: 12px;
+          text-align: center;
+        }
+        .posters-highlight strong {
+          display: block;
+          font-size: 20px;
+          color: var(--green, #234233);
+        }
+        .posters-highlight span {
+          font-size: 12px;
+          color: var(--muted, #6C7D6F);
+        }
+        .posters-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+        }
+        .poster-card {
+          background: #F3EAD8;
+          border: 1px solid #D8C7A8;
+          border-radius: 14px;
+          padding: 12px;
+          cursor: pointer;
+          box-shadow: 0 4px 14px rgba(35, 66, 51, 0.08);
+        }
+        .poster-frame {
+          border: 1px solid #C96D54;
+          border-radius: 10px;
+          padding: 12px 10px;
+          min-height: 120px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          background: #FFFDF9;
+        }
+        .poster-tag {
+          font-size: 9px;
+          letter-spacing: 1.2px;
+          color: #C96D54;
+          font-weight: bold;
+        }
+        .poster-frame h4 {
+          margin: 8px 0 4px;
+          font-family: Georgia, serif;
+          font-size: 15px;
+          font-weight: normal;
+          color: #234233;
+        }
+        .poster-frame small {
+          font-size: 11px;
+          color: #6C7D6F;
+        }
+      `;
+      document.head.appendChild(s);
+    }
+
+    $('panelContent').querySelectorAll('[data-poster-key]').forEach(card => {
+      card.onclick = () => showPlaceGallery(card.dataset.posterKey);
+    });
+  }
+
   function showPanel(tab) {
     placeSelectionMode=false;
     $('map-wrap').style.display='none';
@@ -2143,6 +2256,8 @@ window.addEventListener('pagehide',stopContinuousCamera);
     const titles={
       memories:'As minhas memórias',
       explore:'Explorar',
+      maps:'Posters',
+      posters:'Posters',
       profile:'O meu perfil',
       shop:'A loja'
     };
@@ -2190,6 +2305,10 @@ window.addEventListener('pagehide',stopContinuousCamera);
 
       renderProfilePanel();
 
+    } else if(tab==='maps' || tab==='posters') {
+
+      renderPostersPanel();
+
     } else if(tab==='shop') {
 
       $('panelContent').innerHTML='';
@@ -2213,6 +2332,13 @@ window.addEventListener('pagehide',stopContinuousCamera);
   }
 
   $('closePanel').onclick=returnToMap;
+
+  const mapsNavBtn = document.querySelector('.nav-item[data-tab="maps"]');
+  if (mapsNavBtn) {
+    mapsNavBtn.dataset.tab = 'posters';
+    const labelSpan = mapsNavBtn.querySelector('span:last-child, small, .nav-label');
+    if (labelSpan) labelSpan.textContent = 'Posters';
+  }
 
   document.querySelectorAll('.nav-item[data-tab]').forEach(button=>{
     button.onclick=()=>{
