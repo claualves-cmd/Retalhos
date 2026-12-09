@@ -2135,6 +2135,225 @@ window.addEventListener('pagehide',stopContinuousCamera);
     $('cancelProfile').onclick = renderProfilePanel;
   }
 
+
+  function formatBytes(bytes) {
+    const value=Number(bytes)||0;
+    if(value<1024) return value+' B';
+    if(value<1024*1024) return (value/1024).toFixed(1).replace('.',',')+' KB';
+    return (value/(1024*1024)).toFixed(1).replace('.',',')+' MB';
+  }
+
+  function downloadBlob(blob,filename) {
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url; link.download=filename;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=()=>reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts=String(dataUrl||'').split(',');
+    if(parts.length<2) throw new Error('Fotografia inválida na cópia.');
+    const mime=(parts[0].match(/data:([^;]+)/)||[])[1]||'image/jpeg';
+    const binary=atob(parts.slice(1).join(','));
+    const bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+    return new Blob([bytes],{type:mime});
+  }
+
+  async function exportBackup() {
+    const totalBytes=memories.reduce((sum,memory)=>{
+      const blob=photoBlobOf(memory);
+      return sum+(blob instanceof Blob?blob.size:0);
+    },0);
+    const estimated=Math.ceil(totalBytes*1.37)+1024;
+    const warning='Vais descarregar uma cópia com '+memories.length+' memórias. Tamanho estimado: '+formatBytes(estimated)+'. Guarda o ficheiro num sítio seguro: inclui fotografias e localizações.';
+    if(!confirm(warning+'\n\nContinuar?')) return;
+    try {
+      toast('A preparar a cópia de segurança…');
+      const exported=[];
+      for(const memory of memories) {
+        const blob=photoBlobOf(memory);
+        const copy={...memory};
+        delete copy.blob; delete copy.photoBlob; delete copy.imageBlob; delete copy.photo; delete copy.image;
+        copy.photo=blob instanceof Blob ? {
+          name:memory.name||'fotografia.jpg',
+          type:blob.type||'image/jpeg',
+          size:blob.size,
+          dataUrl:await blobToDataUrl(blob)
+        } : null;
+        exported.push(copy);
+      }
+      const backup={
+        app:'Retalhos',version:1,exportedAt:new Date().toISOString(),
+        profile:getProfileData(),memories:exported
+      };
+      const blob=new Blob([JSON.stringify(backup)],{type:'application/json'});
+      downloadBlob(blob,'retalhos-copia-'+new Date().toISOString().slice(0,10)+'.json');
+      toast('Cópia descarregada: '+formatBytes(blob.size)+'.');
+    } catch(error) {
+      console.error(error);
+      toast('Não foi possível criar a cópia de segurança.');
+    }
+  }
+
+  async function importBackup(file) {
+    if(!file) return;
+    try {
+      if(file.size>250*1024*1024 && !confirm('Esta cópia tem '+formatBytes(file.size)+'. Importar pode demorar e ocupar muito espaço. Continuar?')) return;
+      const backup=JSON.parse(await file.text());
+      if(!backup || backup.app!=='Retalhos' || !Array.isArray(backup.memories)) {
+        toast('Este ficheiro não é uma cópia válida dos Retalhos.');
+        return;
+      }
+      if(!confirm('Importar '+backup.memories.length+' memórias desta cópia? Fotografias repetidas serão ignoradas.')) return;
+      let imported=0,duplicates=0,failed=0;
+      for(const item of backup.memories) {
+        try {
+          if(!item.photo?.dataUrl) {failed++;continue}
+          const blob=dataUrlToBlob(item.photo.dataUrl);
+          const duplicate=await checkDuplicatePhoto(blob);
+          if(duplicate.duplicate) {duplicates++;continue}
+          const record={...item,blob,name:item.name||item.photo.name||'fotografia.jpg',fingerprint:item.fingerprint||duplicate.fingerprint};
+          delete record.id; delete record.photo;
+          const id=await putMemory(record);
+          memories.push({...record,id});
+          imported++;
+        } catch(error) {failed++}
+      }
+      if(backup.profile && Object.keys(backup.profile).length && confirm('A cópia também traz o perfil. Queres restaurar esse perfil?')) {
+        saveProfileData(backup.profile); updateProfileButton();
+      }
+      memories=await allMemories();
+      geoEnrichmentPromise=null; geoProgress='';
+      drawMemories();
+      toast(imported+' memórias importadas'+(duplicates?' · '+duplicates+' repetidas ignoradas':'')+(failed?' · '+failed+' falharam':'')+'.');
+      showPanel('shop');
+    } catch(error) {
+      console.error(error);
+      toast('Não foi possível importar esta cópia.');
+    }
+  }
+
+  function loadPosterImage(blob) {
+    return new Promise((resolve,reject)=>{
+      const url=URL.createObjectURL(blob);
+      const image=new Image();
+      image.onload=()=>{URL.revokeObjectURL(url);resolve(image)};
+      image.onerror=error=>{URL.revokeObjectURL(url);reject(error)};
+      image.src=url;
+    });
+  }
+
+  function drawCover(ctx,image,x,y,width,height) {
+    const scale=Math.max(width/image.naturalWidth,height/image.naturalHeight);
+    const sw=width/scale,sh=height/scale;
+    const sx=(image.naturalWidth-sw)/2,sy=(image.naturalHeight-sh)/2;
+    ctx.drawImage(image,sx,sy,sw,sh,x,y,width,height);
+  }
+
+  async function downloadPoster(group) {
+    try {
+      toast('A gerar o poster de '+group.place+'…');
+      const canvas=document.createElement('canvas');
+      canvas.width=1200; canvas.height=1600;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#F3EAD8'; ctx.fillRect(0,0,1200,1600);
+      ctx.strokeStyle='#C96D54'; ctx.lineWidth=6; ctx.strokeRect(48,48,1104,1504);
+      ctx.strokeStyle='#234233'; ctx.lineWidth=2; ctx.strokeRect(72,72,1056,1456);
+      ctx.fillStyle='#C96D54'; ctx.textAlign='center';
+      ctx.font='700 34px Arial'; ctx.fillText('RETALHOS · POSTER',600,145);
+      ctx.fillStyle='#234233'; ctx.font='72px Georgia';
+      const words=String(group.place).split(/\s+/); const lines=[]; let line='';
+      words.forEach(word=>{
+        const test=line?line+' '+word:word;
+        if(ctx.measureText(test).width>980&&line){lines.push(line);line=word}else line=test;
+      });
+      if(line)lines.push(line);
+      lines.slice(0,3).forEach((text,index)=>ctx.fillText(text,600,245+index*82));
+      const top=245+Math.min(lines.length,3)*82+35;
+      const photos=group.items.slice(0,4);
+      const gap=28,left=110,areaWidth=980,areaHeight=1120-top;
+      const cols=photos.length===1?1:2,rows=Math.ceil(photos.length/cols)||1;
+      const cellW=(areaWidth-gap*(cols-1))/cols,cellH=(areaHeight-gap*(rows-1))/rows;
+      for(let i=0;i<photos.length;i++) {
+        const blob=photoBlobOf(photos[i]);
+        const x=left+(i%cols)*(cellW+gap),y=top+Math.floor(i/cols)*(cellH+gap);
+        ctx.fillStyle='#FFFDF9'; ctx.fillRect(x-10,y-10,cellW+20,cellH+20);
+        if(blob instanceof Blob) {
+          try {drawCover(ctx,await loadPosterImage(blob),x,y,cellW,cellH)}
+          catch(error) {ctx.fillStyle='#DCE8D9';ctx.fillRect(x,y,cellW,cellH)}
+        }
+      }
+      const dates=group.items.map(captureTime).filter(Boolean).sort((a,b)=>a-b);
+      ctx.fillStyle='#234233'; ctx.font='36px Georgia';
+      ctx.fillText(group.items.length+(group.items.length===1?' fotografia':' fotografias'),600,1395);
+      ctx.fillStyle='#6C7D6F'; ctx.font='30px Arial';
+      ctx.fillText(dates.length?formatDate(dates[0])+(dates.length>1?' — '+formatDate(dates[dates.length-1]):''):'',600,1450);
+      ctx.font='700 28px Arial'; ctx.fillStyle='#C96D54';
+      ctx.fillText('O MUNDO FEITO DE MEMÓRIAS',600,1510);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if(!blob) throw new Error('PNG não gerado');
+      const slug=normalizePlace(group.place).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'lugar';
+      downloadBlob(blob,'retalhos-poster-'+slug+'.png');
+      toast('Poster PNG descarregado.');
+    } catch(error) {
+      console.error(error);
+      toast('Não foi possível gerar o poster.');
+    }
+  }
+
+  function renderShopPanel() {
+    const places=groupedPlaces();
+    const totalBytes=memories.reduce((sum,memory)=>{
+      const blob=photoBlobOf(memory);
+      return sum+(blob instanceof Blob?blob.size:0);
+    },0);
+    $('panelContent').innerHTML=`
+      <section class="shop-page">
+        <p class="stats-intro">Transforma lugares em posters para guardar ou imprimir e protege o teu arquivo com uma cópia de segurança.</p>
+        <article class="shop-card">
+          <span class="shop-kicker">POSTERS</span>
+          <h3>Poster de um lugar</h3>
+          <p>Escolhe um lugar e descarrega um poster PNG com até quatro fotografias, nome, contagem e datas. Sem custos escondidos: o ficheiro é gerado no teu telemóvel.</p>
+          <p><strong>${places.length}</strong> ${places.length===1?'lugar disponível':'lugares disponíveis'}</p>
+          <button class="primary" id="shopPosters" type="button">Ver lugares e gerar poster</button>
+        </article>
+        <article class="shop-card">
+          <span class="shop-kicker">CÓPIA DE SEGURANÇA</span>
+          <h3>Guardar ou restaurar memórias</h3>
+          <p>Exporta fotografias, lugares, datas e perfil num ficheiro JSON. Tamanho atual das fotografias: <strong>${formatBytes(totalBytes)}</strong>; a cópia será maior por incluir as imagens codificadas.</p>
+          <div class="shop-actions">
+            <button class="primary" id="exportBackup" type="button">⬇ Exportar cópia</button>
+            <button class="secondary" id="importBackupBtn" type="button">⬆ Importar cópia</button>
+          </div>
+          <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
+          <p class="shop-note">Guarda a cópia fora do telemóvel. Quem tiver esse ficheiro pode ver as fotografias e localizações.</p>
+        </article>
+        <article class="shop-card">
+          <span class="shop-kicker">PRIVACIDADE</span>
+          <h3>Onde ficam as tuas memórias?</h3>
+          <p>As fotografias ficam guardadas neste dispositivo. Para identificar lugares, coordenadas e pesquisas podem ser enviadas a Photon, Nominatim e GEO API PT. As fotografias não são enviadas para esses serviços.</p>
+        </article>
+      </section>`;
+    $('shopPosters').onclick=()=>showPanel('posters');
+    $('exportBackup').onclick=exportBackup;
+    $('importBackupBtn').onclick=()=>$('importBackupInput').click();
+    $('importBackupInput').onchange=event=>{
+      importBackup(event.target.files&&event.target.files[0]);
+      event.target.value='';
+    };
+  }
+
   function renderPostersPanel() {
     const places = groupedPlaces().sort((a,b) => b.items.length - a.items.length);
     const totalMemories = memories.length;
@@ -2158,13 +2377,14 @@ window.addEventListener('pagehide',stopContinuousCamera);
         ${
           places.length
             ? `<div class="posters-grid">
-                ${places.slice(0, 12).map(group => `
+                ${places.map(group => `
                   <article class="poster-card" data-poster-key="${escapeHtml(group.key)}">
                     <div class="poster-frame">
                       <span class="poster-tag">RETALHOS · POSTER</span>
                       <h4>${escapeHtml(group.place)}</h4>
                       <small>${group.items.length} ${group.items.length === 1 ? 'fotografia' : 'fotografias'}</small>
                     </div>
+                    <button class="primary poster-download" type="button" data-poster-download="${escapeHtml(group.key)}">⬇ Descarregar poster PNG</button>
                   </article>
                 `).join('')}
               </div>`
@@ -2246,6 +2466,13 @@ window.addEventListener('pagehide',stopContinuousCamera);
     $('panelContent').querySelectorAll('[data-poster-key]').forEach(card => {
       card.onclick = () => showPlaceGallery(card.dataset.posterKey);
     });
+    $('panelContent').querySelectorAll('[data-poster-download]').forEach(button => {
+      button.onclick = event => {
+        event.stopPropagation();
+        const group=places.find(item=>item.key===button.dataset.posterDownload);
+        if(group) downloadPoster(group);
+      };
+    });
   }
 
   function showPanel(tab) {
@@ -2259,7 +2486,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
       maps:'Posters',
       posters:'Posters',
       profile:'O meu perfil',
-      shop:'A loja'
+      shop:'Loja e cópias de segurança'
     };
 
     $('panelTitle').textContent=titles[tab]||'Retalhos';
@@ -2311,7 +2538,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
 
     } else if(tab==='shop') {
 
-      $('panelContent').innerHTML='';
+      renderShopPanel();
 
     } else {
 

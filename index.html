@@ -58,11 +58,11 @@
 <button class="nav-item" data-tab="shop"><span class="nav-icon">◇</span><span>Loja</span></button>
 </nav>
 
-<div id="addChoice"><div class="add-choice-sheet"><h2>Adicionar uma memória</h2><p class="sheet-description">De onde queres trazer este momento?</p><div class="add-choice-actions"><button class="secondary" id="addFromGallery">▧<br>Galeria</button><button class="primary" id="addFromCamera">◎<br>Câmara</button></div><button class="secondary" id="closeAddChoice" style="width:100%;margin-top:12px">Cancelar</button></div></div>
+<div id="addChoice"><div class="add-choice-sheet"><h2>Adicionar uma memória</h2><p class="sheet-description">De onde queres trazer este momento?</p><p class="privacy-note"><strong>Privacidade:</strong> as fotografias ficam neste dispositivo. Se tiverem GPS, as coordenadas podem ser enviadas a Photon, Nominatim e GEO API PT para identificar o lugar; as fotografias não são enviadas.</p><div class="add-choice-actions"><button class="secondary" id="addFromGallery">▧<br>Galeria</button><button class="primary" id="addFromCamera">◎<br>Câmara</button></div><button class="secondary" id="closeAddChoice" style="width:100%;margin-top:12px">Cancelar</button></div></div>
 <div id="modal">
   <div class="sheet">
     <h2>Uma nova memória</h2>
-    <p class="sheet-description">Escolhe uma ou várias fotografias. Vamos aproveitar a localização GPS e a data original, quando existirem.</p>
+    <p class="sheet-description">Escolhe uma ou várias fotografias. Vamos aproveitar a localização GPS e a data original, quando existirem.</p><p class="privacy-note"><strong>Privacidade:</strong> as fotografias ficam guardadas neste dispositivo. Coordenadas GPS e pesquisas de lugares podem ser enviadas a Photon, Nominatim e GEO API PT para identificar onde foram tiradas; as fotografias não são enviadas para esses serviços.</p>
     <input id="fileInput" type="file" accept="image/*" multiple>
     <input id="cameraInput" type="file" accept="image/*" capture="environment">
     <button class="secondary" id="choosePhoto" style="width:100%">Escolher fotografias do telemóvel</button>

@@ -1338,3 +1338,17 @@ input[type=text], input[type=date] {
   background: #f5ede0;
   color: #3d2c1e;
 }
+
+
+/* Loja útil, cópias de segurança e privacidade */
+.privacy-note{background:#eef4ea;border:1px solid #cbd8c9;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;color:#405448;text-align:left}
+.shop-page{display:grid;gap:14px;padding-bottom:28px}
+.shop-card{background:#fffdf9;border:1px solid #cbd8c9;border-radius:18px;padding:18px;box-shadow:0 4px 14px rgba(35,66,51,.07)}
+.shop-card h3{margin:4px 0 8px;color:#234233;font-family:Georgia,serif;font-size:21px}
+.shop-card p{color:#52665a;line-height:1.5}
+.shop-kicker{font-size:11px;font-weight:800;letter-spacing:.12em;color:#c96d54}
+.shop-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.shop-actions button{min-height:48px}
+.shop-note{font-size:13px}
+.poster-download{width:100%;margin-top:12px;min-height:46px}
+@media (max-width:520px){.shop-actions{grid-template-columns:1fr}}
