@@ -2475,13 +2475,15 @@ window.addEventListener('pagehide',stopContinuousCamera);
     const memory=group.latest, blob=photoBlobOf(memory);
     if (!(blob instanceof Blob)) { toast('Esta fotografia não está disponível.'); return; }
     const image=await loadPosterImage(blob);
-    let current=FINISH_FILTERS[0];
+    let current=FINISH_FILTERS[0]; let intensity=0.75; let compare=1;
     let overlay=$('finishPreview');
     if (overlay) overlay.remove();
     overlay=document.createElement('div'); overlay.id='finishPreview';
     overlay.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(18,16,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;overflow:auto';
     overlay.innerHTML='<div id="finishSlot"></div>'+
       '<div id="finishBtns" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:94vw"></div>'+
+      '<div id="finishIntensity" style="display:flex;gap:8px;align-items:center;color:#EDE4D3;font-size:15px">Intensidade</div>'+
+      '<label style="color:#EDE4D3;font-size:15px;display:flex;gap:10px;align-items:center">Antes <input id="finishCompare" type="range" min="0" max="100" value="100" style="width:180px"> Depois</label>'+
       '<div style="display:flex;gap:12px"><button class="primary" id="finishDownload" type="button">⬇ Descarregar</button>'+
       '<button class="primary" id="finishClose" type="button">Fechar</button></div>';
     document.body.appendChild(overlay);
@@ -2493,21 +2495,33 @@ window.addEventListener('pagehide',stopContinuousCamera);
       const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H;
       const ctx=canvas.getContext('2d');
       ctx.fillStyle='#FFFDF6'; ctx.fillRect(0,0,W,H);
-      ctx.filter=current.css;
       drawCover(ctx,image,36,36,W-72,H-186);
-      ctx.filter='none';
-      if (current.pixel) { try { applyPixelFilter(ctx,36,36,W-72,H-186,current.pixel); } catch(e) {} }
-      if (current.id==='sepia') { ctx.fillStyle='rgba(190,140,70,.12)'; ctx.fillRect(36,36,W-72,H-186); }
+      const fx=document.createElement('canvas'); fx.width=W; fx.height=H;
+      const fctx=fx.getContext('2d');
+      fctx.filter=current.css;
+      drawCover(fctx,image,36,36,W-72,H-186);
+      fctx.filter='none';
+      if (current.pixel) { try { applyPixelFilter(fctx,36,36,W-72,H-186,current.pixel); } catch(e) {} }
+      if (current.id==='sepia') { fctx.fillStyle='rgba(190,140,70,.12)'; fctx.fillRect(36,36,W-72,H-186); }
       if (current.vignette) {
-        const vg=ctx.createRadialGradient(W/2,(H-150)/2,(H-150)*0.34,W/2,(H-150)/2,(H-150)*0.78);
+        const vg=fctx.createRadialGradient(W/2,(H-150)/2,(H-150)*0.34,W/2,(H-150)/2,(H-150)*0.78);
         vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(20,10,0,.48)');
-        ctx.fillStyle=vg; ctx.fillRect(36,36,W-72,H-186);
+        fctx.fillStyle=vg; fctx.fillRect(36,36,W-72,H-186);
       }
       if (current.grain) {
         for (let i=0;i<4200;i++) {
-          ctx.fillStyle='rgba('+(Math.random()>0.5?'255,240,210':'20,12,4')+','+(Math.random()*0.07)+')';
-          ctx.fillRect(36+Math.random()*(W-72),36+Math.random()*(H-186),1.8,1.8);
+          fctx.fillStyle='rgba('+(Math.random()>0.5?'255,240,210':'20,12,4')+','+(Math.random()*0.07)+')';
+          fctx.fillRect(36+Math.random()*(W-72),36+Math.random()*(H-186),1.8,1.8);
         }
+      }
+      ctx.save();
+      ctx.beginPath(); ctx.rect(36,36,(W-72)*compare,H-186); ctx.clip();
+      ctx.globalAlpha=intensity;
+      ctx.drawImage(fx,0,0);
+      ctx.restore(); ctx.globalAlpha=1;
+      if (compare>0&&compare<1) {
+        ctx.strokeStyle='#FFFDF6'; ctx.lineWidth=4;
+        ctx.beginPath(); ctx.moveTo(36+(W-72)*compare,36); ctx.lineTo(36+(W-72)*compare,H-150); ctx.stroke();
       }
       const when=captureTime(memory);
       ctx.fillStyle='#3A2E20'; ctx.textAlign='center';
@@ -2528,7 +2542,17 @@ window.addEventListener('pagehide',stopContinuousCamera);
         [...btns.children].forEach((el,i)=>el.style.opacity=FINISH_FILTERS[i].id===current.id?'1':'0.65'); };
       btns.appendChild(b);
     });
+    const intBox=overlay.querySelector('#finishIntensity');
+    [['Pouco',0.45],['Médio',0.75],['Forte',1]].forEach(([name,val])=>{
+      const b=document.createElement('button'); b.type='button'; b.className='primary'; b.textContent=name;
+      b.style.opacity=val===intensity?'1':'0.65';
+      b.onclick=()=>{ intensity=val; canvas=draw();
+        [...intBox.querySelectorAll('button')].forEach((el,i)=>el.style.opacity=[0.45,0.75,1][i]===intensity?'1':'0.65'); };
+      intBox.appendChild(b);
+    });
+    overlay.querySelector('#finishCompare').oninput=event=>{ compare=event.target.value/100; canvas=draw(); };
     overlay.querySelector('#finishDownload').onclick=async()=>{
+      const saved=compare; compare=1; canvas=draw(); compare=saved;
       const out=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
       if (out) { downloadBlob(out,'retalhos-'+current.id+'.png'); toast('Fotografia descarregada.'); }
     };
