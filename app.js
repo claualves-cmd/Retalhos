@@ -2444,6 +2444,66 @@ window.addEventListener('pagehide',stopContinuousCamera);
     };
   }
 
+  const FINISH_FILTERS=[
+    {id:'original',name:'Original',css:'none'},
+    {id:'sepia',name:'Sépia vintage',css:'sepia(0.72) contrast(1.08) brightness(1.03) saturate(0.55)'},
+    {id:'pb',name:'Preto e branco',css:'grayscale(1) contrast(1.12) brightness(1.02)'},
+    {id:'quente',name:'Luz quente',css:'sepia(0.32) saturate(1.35) contrast(1.06) brightness(1.05)'},
+    {id:'frio',name:'Luz fria',css:'saturate(0.85) contrast(1.08) brightness(1.04) hue-rotate(-12deg)'},
+    {id:'pintura',name:'Pintura',css:'saturate(1.65) contrast(1.18) brightness(1.04)'},
+    {id:'desbotado',name:'Desbotado',css:'sepia(0.4) saturate(0.6) contrast(0.88) brightness(1.12)'}
+  ];
+  async function previewFinish(group) {
+    const memory=group.latest, blob=photoBlobOf(memory);
+    if (!(blob instanceof Blob)) { toast('Esta fotografia não está disponível.'); return; }
+    const image=await loadPosterImage(blob);
+    let current=FINISH_FILTERS[1];
+    let overlay=$('finishPreview');
+    if (overlay) overlay.remove();
+    overlay=document.createElement('div'); overlay.id='finishPreview';
+    overlay.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(18,16,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;overflow:auto';
+    overlay.innerHTML='<div id="finishSlot"></div>'+
+      '<div id="finishBtns" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:94vw"></div>'+
+      '<div style="display:flex;gap:12px"><button class="primary" id="finishDownload" type="button">⬇ Descarregar</button>'+
+      '<button class="primary" id="finishClose" type="button">Fechar</button></div>';
+    document.body.appendChild(overlay);
+    overlay.querySelector('#finishClose').onclick=()=>overlay.remove();
+    const slot=overlay.querySelector('#finishSlot');
+    function draw() {
+      const W=1080, photoH=Math.round(W*image.naturalHeight/image.naturalWidth);
+      const H=Math.min(photoH,1200)+150;
+      const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#FFFDF6'; ctx.fillRect(0,0,W,H);
+      ctx.filter=current.css;
+      drawCover(ctx,image,36,36,W-72,H-186);
+      ctx.filter='none';
+      if (current.id==='sepia'||current.id==='desbotado') { ctx.fillStyle='rgba(190,140,70,.12)'; ctx.fillRect(36,36,W-72,H-186); }
+      const when=captureTime(memory);
+      ctx.fillStyle='#3A2E20'; ctx.textAlign='center';
+      ctx.font='italic 52px "Segoe Script","Brush Script MT",cursive';
+      ctx.fillText(String(group.place).slice(0,34),W/2,H-72);
+      ctx.font='32px Georgia'; ctx.fillStyle='#7A6A52';
+      ctx.fillText(when?formatDate(when):'',W/2,H-26);
+      canvas.style.cssText='max-height:64vh;max-width:92vw;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.6)';
+      slot.innerHTML=''; slot.appendChild(canvas);
+      return canvas;
+    }
+    let canvas=draw();
+    const btns=overlay.querySelector('#finishBtns');
+    FINISH_FILTERS.forEach(f=>{
+      const b=document.createElement('button'); b.type='button'; b.className='primary'; b.textContent=f.name;
+      b.style.opacity=f.id===current.id?'1':'0.65';
+      b.onclick=()=>{ current=f; canvas=draw();
+        [...btns.children].forEach((el,i)=>el.style.opacity=FINISH_FILTERS[i].id===current.id?'1':'0.65'); };
+      btns.appendChild(b);
+    });
+    overlay.querySelector('#finishDownload').onclick=async()=>{
+      const out=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if (out) { downloadBlob(out,'retalhos-'+current.id+'.png'); toast('Fotografia descarregada.'); }
+    };
+  }
+
   function renderShopPanel() {
     const places=groupedPlaces();
     const totalBytes=memories.reduce((sum,memory)=>{
@@ -2506,7 +2566,6 @@ window.addEventListener('pagehide',stopContinuousCamera);
             <span>${totalMemories === 1 ? 'Memória no arquivo' : 'Memórias no arquivo'}</span>
           </div>
         </div>
-        <button class="primary" id="mapPosterBtn" type="button" style="width:100%;margin:14px 0">🗺️ Pré-visualizar poster do mapa antigo</button>
         ${
           places.length
             ? `<div class="posters-grid">
@@ -2517,7 +2576,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
                       <h4>${escapeHtml(group.place)}</h4>
                       <small>${group.items.length} ${group.items.length === 1 ? 'fotografia' : 'fotografias'}</small>
                     </div>
-                    <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-map-pick value="${escapeHtml(group.key)}"> Usar no poster do mapa (máx. 3)</label><button class="primary poster-download" type="button" data-poster-download="${escapeHtml(group.key)}">⬇ Descarregar poster PNG</button>
+                    <button class="primary" type="button" data-finish="${escapeHtml(group.key)}">🎨 Acabamento com filtro</button><button class="primary poster-download" type="button" data-poster-download="${escapeHtml(group.key)}">⬇ Descarregar poster PNG</button>
                   </article>
                 `).join('')}
               </div>`
@@ -2526,7 +2585,6 @@ window.addEventListener('pagehide',stopContinuousCamera);
       </section>
     `;
 
-    const mpb=$('mapPosterBtn'); if (mpb) mpb.onclick=previewMapPoster;
     if (!$('retalhos-posters-style')) {
       const s = document.createElement('style');
       s.id = 'retalhos-posters-style';
@@ -2599,6 +2657,13 @@ window.addEventListener('pagehide',stopContinuousCamera);
 
     $('panelContent').querySelectorAll('[data-poster-key]').forEach(card => {
       card.onclick = () => showPlaceGallery(card.dataset.posterKey);
+    });
+    $('panelContent').querySelectorAll('[data-finish]').forEach(button => {
+      button.onclick = event => {
+        event.stopPropagation();
+        const group=places.find(item=>item.key===button.dataset.finish);
+        if(group) previewFinish(group);
+      };
     });
     $('panelContent').querySelectorAll('[data-poster-download]').forEach(button => {
       button.onclick = event => {
