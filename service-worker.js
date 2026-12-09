@@ -1,4 +1,4 @@
-const CACHE_NAME = "retalhos-pwa-v4";
+const CACHE_NAME = "retalhos-pwa-v5";
 
 const APP_SHELL = [
   "./",

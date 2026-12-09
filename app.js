@@ -2312,60 +2312,136 @@ window.addEventListener('pagehide',stopContinuousCamera);
     }
   }
 
-  async function downloadMapPoster() {
-    try {
-      const places = groupedPlaces().sort((a,b) => b.items.length - a.items.length).slice(0,3);
-      if (!places.length) { toast('Ainda não há lugares com fotografias.'); return; }
-      toast('A gerar o poster do mapa…');
-      const canvas=document.createElement('canvas');
-      canvas.width=1200; canvas.height=1600;
-      const ctx=canvas.getContext('2d');
-      const bg=await new Promise((resolve,reject)=>{
-        const image=new Image();
-        image.onload=()=>resolve(image); image.onerror=reject;
-        image.src=window.RETALHOS_MAPA_VINTAGE;
-      });
-      drawCover(ctx,bg,0,0,1200,1600);
-      const spots=[{x:78,y:285,r:-0.02},{x:78,y:720,r:0.015},{x:78,y:1155,r:-0.012}];
-      for (let i=0;i<places.length;i++) {
-        const group=places[i], spot=spots[i];
-        const pos=memoryPosition(group.latest)||{lat:39.5,lng:-8};
-        // coordenadas aproximadas de Portugal continental no mapa
-        const mx=585+((pos.lng+9.6)/3.4)*500;
-        const my=300+((42.2-pos.lat)/5.3)*1120;
-        ctx.save();
-        ctx.translate(spot.x+170,spot.y+205); ctx.rotate(spot.r);
-        ctx.shadowColor='rgba(60,35,10,.45)'; ctx.shadowBlur=22; ctx.shadowOffsetY=10;
-        ctx.fillStyle='#FFFDF6'; ctx.fillRect(-170,-205,340,410);
-        ctx.shadowColor='transparent';
-        const blob=photoBlobOf(group.latest);
-        if (blob instanceof Blob) {
-          try { ctx.filter='sepia(0.55) contrast(1.05) brightness(1.02) saturate(0.75)'; drawCover(ctx,await loadPosterImage(blob),-152,-188,304,304); ctx.filter='none'; }
-          catch(error) { ctx.fillStyle='#DCE8D9'; ctx.fillRect(-152,-188,304,304); }
-        }
-        ctx.fillStyle='#4A3421'; ctx.textAlign='center';
-        ctx.font='italic 44px "Segoe Script","Brush Script MT",cursive';
-        ctx.fillText(String(group.place).slice(0,22),0,172);
-        ctx.restore();
-        // seta da polaroid para o lugar no mapa
-        ctx.strokeStyle='#4A3421'; ctx.fillStyle='#4A3421'; ctx.lineWidth=4;
-        ctx.beginPath(); ctx.moveTo(spot.x+345,spot.y+205); ctx.lineTo(mx,my); ctx.stroke();
-        const ang=Math.atan2(my-(spot.y+205),mx-(spot.x+345));
-        ctx.beginPath();
-        ctx.moveTo(mx,my);
-        ctx.lineTo(mx-20*Math.cos(ang-0.42),my-20*Math.sin(ang-0.42));
-        ctx.lineTo(mx-20*Math.cos(ang+0.42),my-20*Math.sin(ang+0.42));
-        ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.arc(mx,my,7,0,Math.PI*2); ctx.fill();
-      }
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-      if(!blob) throw new Error('PNG não gerado');
-      downloadBlob(blob,'retalhos-poster-mapa-portugal.png');
-      toast('Poster do mapa descarregado.');
-    } catch(error) {
-      console.error(error);
-      toast('Não foi possível gerar o poster do mapa.');
+  function drawVintageMap(ctx) {
+    // pergaminho
+    const grad=ctx.createRadialGradient(600,760,200,600,800,1100);
+    grad.addColorStop(0,'#EFDCB4'); grad.addColorStop(0.7,'#E3C893'); grad.addColorStop(1,'#C9A86B');
+    ctx.fillStyle=grad; ctx.fillRect(0,0,1200,1600);
+    for (let i=0;i<2600;i++) {
+      ctx.fillStyle='rgba(120,85,40,'+(Math.random()*0.08)+')';
+      ctx.fillRect(Math.random()*1200,Math.random()*1600,2.4,2.4);
     }
+    // moldura ornamentada simples
+    ctx.strokeStyle='#7A5A2E'; ctx.lineWidth=10; ctx.strokeRect(34,34,1132,1532);
+    ctx.lineWidth=3; ctx.strokeRect(58,58,1084,1484);
+    ctx.fillStyle='#5C421F'; ctx.textAlign='center';
+    ctx.font='64px Georgia'; ctx.fillText('P O R T U G A L',600,150);
+    ctx.font='italic 30px Georgia'; ctx.fillText('· retalhos de uma vida ·',600,198);
+    // contorno real simplificado de Portugal continental (lng,lat)
+    const outline=[[-8.87,41.87],[-8.80,41.55],[-8.68,41.15],[-8.64,40.95],[-8.90,40.60],[-8.88,40.15],[-9.42,38.78],[-9.50,38.45],[-9.33,38.20],[-8.90,37.95],[-8.87,37.45],[-8.95,37.02],[-8.60,37.02],[-8.25,37.08],[-7.95,37.02],[-7.55,37.15],[-7.40,37.20],[-7.45,37.55],[-7.30,37.90],[-7.15,38.20],[-7.05,38.60],[-6.95,39.05],[-7.25,39.45],[-7.10,39.80],[-7.35,40.05],[-6.85,40.35],[-6.70,40.75],[-6.85,41.10],[-7.10,41.35],[-7.45,41.65],[-7.80,41.85],[-8.20,41.95],[-8.60,42.05],[-8.87,41.87]];
+    const px=lng=>600+((lng+9.7)/3.4)*520;
+    const py=lat=>300+((42.3-lat)/5.6)*1180;
+    ctx.beginPath();
+    outline.forEach((c,i)=>{ const x=px(c[0]),y=py(c[1]); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+    ctx.closePath();
+    ctx.fillStyle='#E8D3A2'; ctx.fill();
+    ctx.strokeStyle='#6B4E24'; ctx.lineWidth=5; ctx.stroke();
+    ctx.save(); ctx.clip();
+    // serras estilizadas
+    ctx.strokeStyle='rgba(107,78,36,.55)'; ctx.lineWidth=2.4;
+    for (let i=0;i<130;i++) {
+      const x=560+Math.random()*560, y=300+Math.random()*1180, w=16+Math.random()*22;
+      ctx.beginPath(); ctx.moveTo(x-w/2,y); ctx.lineTo(x,y-w*0.55); ctx.lineTo(x+w/2,y); ctx.stroke();
+    }
+    // rios
+    ctx.strokeStyle='rgba(90,110,130,.5)'; ctx.lineWidth=3;
+    [[41.15,40.9],[40.2,39.9],[38.85,38.7],[37.5,37.3]].forEach(r=>{
+      ctx.beginPath(); ctx.moveTo(px(-7.2),py(r[0]));
+      ctx.bezierCurveTo(px(-8.0),py(r[0]-0.1),px(-8.5),py(r[1]+0.1),px(-8.85),py(r[1])); ctx.stroke();
+    });
+    ctx.restore();
+    // cidades
+    ctx.fillStyle='#5C421F'; ctx.font='34px Georgia';
+    [['Porto',-8.62,41.16],['Coimbra',-8.43,40.21],['Lisboa',-9.14,38.72],['Évora',-7.91,38.57],['Faro',-7.93,37.02]].forEach(c=>{
+      ctx.beginPath(); ctx.arc(px(c[1]),py(c[2]),6,0,Math.PI*2); ctx.fill();
+      ctx.textAlign='left'; ctx.fillText(c[0],px(c[1])+14,py(c[2])+10);
+    });
+    // oceano + rosa dos ventos
+    ctx.save(); ctx.translate(300,1010); ctx.strokeStyle='rgba(92,66,31,.75)'; ctx.fillStyle='rgba(92,66,31,.75)';
+    for (let i=0;i<8;i++) {
+      ctx.rotate(Math.PI/4);
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(10,-26); ctx.lineTo(0,-92); ctx.lineTo(-10,-26); ctx.closePath();
+      i%2?ctx.stroke():ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle='rgba(92,66,31,.8)'; ctx.textAlign='center';
+    ctx.font='italic 34px Georgia'; ctx.fillText('Oceano',300,1160); ctx.fillText('Atlântico',300,1204);
+    return {px,py};
+  }
+
+  async function buildMapPosterCanvas(groups) {
+    const canvas=document.createElement('canvas');
+    canvas.width=1200; canvas.height=1600;
+    const ctx=canvas.getContext('2d');
+    const {px,py}=drawVintageMap(ctx);
+    const spots=[{x:70,y:300,r:-0.025},{x:86,y:725,r:0.018},{x:70,y:1150,r:-0.014}];
+    for (let i=0;i<groups.length;i++) {
+      const group=groups[i], spot=spots[i];
+      const pos=memoryPosition(group.latest)||{lat:39.5,lng:-8};
+      const inside=pos.lat>36.8&&pos.lat<42.3&&pos.lng>-9.7&&pos.lng<-6.1;
+      const mx=inside?px(pos.lng):1128, my=inside?py(pos.lat):spot.y+200;
+      ctx.save();
+      ctx.translate(spot.x+165,spot.y+200); ctx.rotate(spot.r);
+      ctx.shadowColor='rgba(60,35,10,.5)'; ctx.shadowBlur=26; ctx.shadowOffsetY=12;
+      ctx.fillStyle='#FFFDF6'; ctx.fillRect(-165,-200,330,400);
+      ctx.shadowColor='transparent';
+      const blob=photoBlobOf(group.latest);
+      if (blob instanceof Blob) {
+        try {
+          ctx.filter='sepia(0.72) contrast(1.08) brightness(1.03) saturate(0.55)';
+          drawCover(ctx,await loadPosterImage(blob),-148,-184,296,296);
+          ctx.filter='none';
+          ctx.fillStyle='rgba(190,140,70,.14)'; ctx.fillRect(-148,-184,296,296);
+        } catch(error) { ctx.filter='none'; ctx.fillStyle='#DCE8D9'; ctx.fillRect(-148,-184,296,296); }
+      }
+      // fita adesiva
+      ctx.fillStyle='rgba(232,214,160,.85)';
+      ctx.save(); ctx.translate(0,-200); ctx.rotate(0.04); ctx.fillRect(-58,-16,116,32); ctx.restore();
+      ctx.fillStyle='#4A3421'; ctx.textAlign='center';
+      ctx.font='italic 46px "Segoe Script","Brush Script MT",cursive';
+      ctx.fillText(String(group.place).slice(0,20),0,168);
+      ctx.restore();
+      // seta curva da polaroid para o lugar
+      ctx.strokeStyle='#5C421F'; ctx.fillStyle='#5C421F'; ctx.lineWidth=4;
+      const sx=spot.x+338, sy=spot.y+200;
+      ctx.beginPath(); ctx.moveTo(sx,sy);
+      ctx.quadraticCurveTo((sx+mx)/2, Math.min(sy,my)-70, mx,my); ctx.stroke();
+      const ang=Math.atan2(my-(Math.min(sy,my)-70),mx-(sx+mx)/2);
+      ctx.beginPath(); ctx.moveTo(mx,my);
+      ctx.lineTo(mx-22*Math.cos(ang-0.42),my-22*Math.sin(ang-0.42));
+      ctx.lineTo(mx-22*Math.cos(ang+0.42),my-22*Math.sin(ang+0.42));
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx,my,8,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#EFDCB4'; ctx.lineWidth=3; ctx.stroke();
+    }
+    return canvas;
+  }
+
+  async function previewMapPoster() {
+    const checked=[...document.querySelectorAll('[data-map-pick]:checked')].map(el=>el.value);
+    let places=groupedPlaces().sort((a,b)=>b.items.length-a.items.length);
+    if (checked.length) places=places.filter(g=>checked.includes(g.key));
+    places=places.slice(0,3);
+    if (!places.length) { toast('Escolhe pelo menos um lugar.'); return; }
+    toast('A montar a pré-visualização…');
+    const canvas=await buildMapPosterCanvas(places);
+    let overlay=$('posterPreview');
+    if (!overlay) {
+      overlay=document.createElement('div'); overlay.id='posterPreview';
+      overlay.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(20,14,6,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px';
+      overlay.innerHTML='<div id="posterPreviewSlot" style="max-height:78vh"></div>'+
+        '<div style="display:flex;gap:12px"><button class="primary" id="posterPreviewDownload" type="button">⬇ Descarregar poster</button>'+
+        '<button class="primary" id="posterPreviewClose" type="button">Fechar</button></div>';
+      document.body.appendChild(overlay);
+      overlay.querySelector('#posterPreviewClose').onclick=()=>overlay.remove();
+    }
+    canvas.style.cssText='max-height:78vh;max-width:92vw;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6)';
+    const slot=overlay.querySelector('#posterPreviewSlot');
+    slot.innerHTML=''; slot.appendChild(canvas);
+    overlay.querySelector('#posterPreviewDownload').onclick=async()=>{
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if (blob) { downloadBlob(blob,'retalhos-poster-mapa-portugal.png'); toast('Poster descarregado.'); }
+    };
   }
 
   function renderShopPanel() {
@@ -2430,7 +2506,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
             <span>${totalMemories === 1 ? 'Memória no arquivo' : 'Memórias no arquivo'}</span>
           </div>
         </div>
-        <button class="primary" id="mapPosterBtn" type="button" style="width:100%;margin:14px 0">🗺️ Poster do mapa antigo — as tuas 3 fotografias</button>
+        <button class="primary" id="mapPosterBtn" type="button" style="width:100%;margin:14px 0">🗺️ Pré-visualizar poster do mapa antigo</button>
         ${
           places.length
             ? `<div class="posters-grid">
@@ -2441,7 +2517,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
                       <h4>${escapeHtml(group.place)}</h4>
                       <small>${group.items.length} ${group.items.length === 1 ? 'fotografia' : 'fotografias'}</small>
                     </div>
-                    <button class="primary poster-download" type="button" data-poster-download="${escapeHtml(group.key)}">⬇ Descarregar poster PNG</button>
+                    <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-map-pick value="${escapeHtml(group.key)}"> Usar no poster do mapa (máx. 3)</label><button class="primary poster-download" type="button" data-poster-download="${escapeHtml(group.key)}">⬇ Descarregar poster PNG</button>
                   </article>
                 `).join('')}
               </div>`
@@ -2450,7 +2526,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
       </section>
     `;
 
-    const mpb=$('mapPosterBtn'); if (mpb) mpb.onclick=downloadMapPoster;
+    const mpb=$('mapPosterBtn'); if (mpb) mpb.onclick=previewMapPoster;
     if (!$('retalhos-posters-style')) {
       const s = document.createElement('style');
       s.id = 'retalhos-posters-style';
