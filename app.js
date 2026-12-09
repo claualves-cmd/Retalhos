@@ -2312,6 +2312,62 @@ window.addEventListener('pagehide',stopContinuousCamera);
     }
   }
 
+  async function downloadMapPoster() {
+    try {
+      const places = groupedPlaces().sort((a,b) => b.items.length - a.items.length).slice(0,3);
+      if (!places.length) { toast('Ainda não há lugares com fotografias.'); return; }
+      toast('A gerar o poster do mapa…');
+      const canvas=document.createElement('canvas');
+      canvas.width=1200; canvas.height=1600;
+      const ctx=canvas.getContext('2d');
+      const bg=await new Promise((resolve,reject)=>{
+        const image=new Image();
+        image.onload=()=>resolve(image); image.onerror=reject;
+        image.src=window.RETALHOS_MAPA_VINTAGE;
+      });
+      drawCover(ctx,bg,0,0,1200,1600);
+      const spots=[{x:78,y:285,r:-0.02},{x:78,y:720,r:0.015},{x:78,y:1155,r:-0.012}];
+      for (let i=0;i<places.length;i++) {
+        const group=places[i], spot=spots[i];
+        const pos=memoryPosition(group.latest)||{lat:39.5,lng:-8};
+        // coordenadas aproximadas de Portugal continental no mapa
+        const mx=585+((pos.lng+9.6)/3.4)*500;
+        const my=300+((42.2-pos.lat)/5.3)*1120;
+        ctx.save();
+        ctx.translate(spot.x+170,spot.y+205); ctx.rotate(spot.r);
+        ctx.shadowColor='rgba(60,35,10,.45)'; ctx.shadowBlur=22; ctx.shadowOffsetY=10;
+        ctx.fillStyle='#FFFDF6'; ctx.fillRect(-170,-205,340,410);
+        ctx.shadowColor='transparent';
+        const blob=photoBlobOf(group.latest);
+        if (blob instanceof Blob) {
+          try { ctx.filter='sepia(0.55) contrast(1.05) brightness(1.02) saturate(0.75)'; drawCover(ctx,await loadPosterImage(blob),-152,-188,304,304); ctx.filter='none'; }
+          catch(error) { ctx.fillStyle='#DCE8D9'; ctx.fillRect(-152,-188,304,304); }
+        }
+        ctx.fillStyle='#4A3421'; ctx.textAlign='center';
+        ctx.font='italic 44px "Segoe Script","Brush Script MT",cursive';
+        ctx.fillText(String(group.place).slice(0,22),0,172);
+        ctx.restore();
+        // seta da polaroid para o lugar no mapa
+        ctx.strokeStyle='#4A3421'; ctx.fillStyle='#4A3421'; ctx.lineWidth=4;
+        ctx.beginPath(); ctx.moveTo(spot.x+345,spot.y+205); ctx.lineTo(mx,my); ctx.stroke();
+        const ang=Math.atan2(my-(spot.y+205),mx-(spot.x+345));
+        ctx.beginPath();
+        ctx.moveTo(mx,my);
+        ctx.lineTo(mx-20*Math.cos(ang-0.42),my-20*Math.sin(ang-0.42));
+        ctx.lineTo(mx-20*Math.cos(ang+0.42),my-20*Math.sin(ang+0.42));
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.arc(mx,my,7,0,Math.PI*2); ctx.fill();
+      }
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if(!blob) throw new Error('PNG não gerado');
+      downloadBlob(blob,'retalhos-poster-mapa-portugal.png');
+      toast('Poster do mapa descarregado.');
+    } catch(error) {
+      console.error(error);
+      toast('Não foi possível gerar o poster do mapa.');
+    }
+  }
+
   function renderShopPanel() {
     const places=groupedPlaces();
     const totalBytes=memories.reduce((sum,memory)=>{
@@ -2374,6 +2430,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
             <span>${totalMemories === 1 ? 'Memória no arquivo' : 'Memórias no arquivo'}</span>
           </div>
         </div>
+        <button class="primary" id="mapPosterBtn" type="button" style="width:100%;margin:14px 0">🗺️ Poster do mapa antigo — as tuas 3 fotografias</button>
         ${
           places.length
             ? `<div class="posters-grid">
@@ -2393,6 +2450,7 @@ window.addEventListener('pagehide',stopContinuousCamera);
       </section>
     `;
 
+    const mpb=$('mapPosterBtn'); if (mpb) mpb.onclick=downloadMapPoster;
     if (!$('retalhos-posters-style')) {
       const s = document.createElement('style');
       s.id = 'retalhos-posters-style';
