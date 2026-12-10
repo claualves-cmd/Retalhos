@@ -2445,6 +2445,9 @@ window.addEventListener('pagehide',stopContinuousCamera);
   }
 
   const FINISH_FILTERS=[
+    {id:'magia',name:'✨ Magia cinema',css:'contrast(1.18) saturate(1.3) brightness(0.98)',pixel:'drama',vignette:true,grain:true},
+    {id:'pintura2',name:'🎨 Pintura',css:'saturate(1.45) contrast(1.12)',pixel:'paint'},
+    {id:'desenho',name:'✏️ Desenho',css:'grayscale(1) contrast(1.15)',pixel:'sketch'},
     {id:'seletiva',name:'Cor seletiva',css:'contrast(1.12) brightness(1.02)',pixel:'selective'},
     {id:'pb',name:'Preto e branco forte',css:'grayscale(1) contrast(1.28) brightness(1.03)'},
     {id:'sepia',name:'Sépia dramático',css:'sepia(0.82) contrast(1.22) brightness(0.98) saturate(0.7)',vignette:true,grain:true},
@@ -2462,6 +2465,23 @@ window.addEventListener('pagehide',stopContinuousCamera);
         const yellow = r>110 && g>85 && b<mx*0.62 && (r-b)>55;
         if (!yellow) { const v=0.299*r+0.587*g+0.114*b; d[i]=d[i+1]=d[i+2]=v; }
         else { d[i]=Math.min(255,r*1.12); d[i+1]=Math.min(255,g*1.08); }
+      } else if (kind==='drama') {
+        // curva dramática + tons divididos: sombras frias, luzes douradas
+        const curve=v=>{ const t=v/255; return Math.max(0,Math.min(255,255*(t*t*(3-2*t)*0.55+t*0.45+(t-0.5)*0.22))); };
+        let R=curve(r),G=curve(g),B=curve(b);
+        const lum=(R+G+B)/765;
+        R=Math.min(255,R+lum*lum*34); G=Math.min(255,G+lum*lum*14); B=Math.max(0,B-lum*lum*22);
+        R=Math.max(0,R-(1-lum)*(1-lum)*10); B=Math.min(255,B+(1-lum)*(1-lum)*16);
+        d[i]=R; d[i+1]=G; d[i+2]=B;
+      } else if (kind==='paint') {
+        const levels=7;
+        d[i]=Math.round(r/255*(levels-1))/(levels-1)*255;
+        d[i+1]=Math.round(g/255*(levels-1))/(levels-1)*255;
+        d[i+2]=Math.round(b/255*(levels-1))/(levels-1)*255;
+      } else if (kind==='sketch') {
+        const v=0.299*r+0.587*g+0.114*b;
+        const t=Math.max(0,Math.min(255,255-Math.abs(v-128)*1.7));
+        d[i]=t*0.98; d[i+1]=t*0.94; d[i+2]=t*0.86;
       } else if (kind==='posterize') {
         const levels=6;
         d[i]=Math.round(r/255*(levels-1))/(levels-1)*255;
